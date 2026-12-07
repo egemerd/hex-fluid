@@ -36,6 +36,7 @@ namespace HexFluid
         public BossBehaviour ActiveBoss { get; private set; }
 
         public bool BossActive => ActiveBoss != null;
+       
 
         /// <summary>Fires after a boss has been spawned and started (for UI, music...).</summary>
         public event Action<BossBehaviour> BossStarted;
