@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 874d566bd97230d40b65744fe31c2001, type: 3}
+  m_Name: Chute
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.ChuteItem
+  displayName: Oluk
+  placement: 0
+  recipe:
+  - resource: 2
+    amount: 1
+  model: {fileID: 0}
+  color: {r: 0.55, g: 0.75, b: 0.95, a: 1}
+  modelRotation: {x: 0, y: 0, z: 0}
+  modelOffset: {x: 0, y: 0, z: 0}
+  dropModel: {fileID: 0}
+  dropLandSound: {fileID: 0}
+  placeSound: {fileID: 0}

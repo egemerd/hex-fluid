@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8605b1a9065b9b418a0d4df34d41cbf, type: 3}
   m_Name: Divider
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.SplitterItem
-  displayName: Divider
-  placement: 0
+  displayName: "B\xF6l\xFCc\xFC"
+  placement: 1
   recipe:
-  - resource: 1
-    amount: 1
   - resource: 2
+    amount: 1
+  - resource: 1
     amount: 1
   model: {fileID: 0}
   color: {r: 0.45, g: 0.6, b: 0.75, a: 1}

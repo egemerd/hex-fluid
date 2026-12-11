@@ -2810,6 +2810,7 @@ MonoBehaviour:
   harvester: {fileID: 0}
   tilesParent: {fileID: 0}
   mode: 2
+  leaveGround: 1
   hitStopDuration: 0.08
   hitStopTimeScale: 0
   cameraShake: {fileID: 0}
@@ -2833,6 +2834,7 @@ MonoBehaviour:
   items: {fileID: 0}
   harvester: {fileID: 0}
   showStageBadge: 1
+  showFlowNumbers: 1
   showTileIndicators: 0
   waterPlanePrefab: {fileID: 6197171472498319190, guid: 3b29cba3664c5e744a8b7214cec0409f, type: 3}
   waterYOffset: 1.2
@@ -2848,6 +2850,7 @@ MonoBehaviour:
   floodSourcesOnLoad: 1
   stepInterval: 1.2
   flowDirection: {x: 0, y: 0, z: 1}
+  spreadToNeighbors: 0
   autoStart: 0
 --- !u!114 &731516374
 MonoBehaviour:
@@ -2892,6 +2895,7 @@ MonoBehaviour:
   cameraShake: {fileID: 0}
   deniedShakeDuration: 0.25
   deniedShakeStrength: 0.15
+  simulation: {fileID: 0}
 --- !u!114 &731516376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2967,6 +2971,7 @@ MonoBehaviour:
   water: {fileID: 0}
   inventory: {fileID: 0}
   crafting: {fileID: 0}
+  harvester: {fileID: 0}
   bosses: {fileID: 0}
   levels:
   - {fileID: 11400000, guid: b9b1adcaad83f914f93a887594173bb8, type: 2}
@@ -4581,6 +4586,57 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1038773913}
   m_CullTransparentMesh: 1
+--- !u!1 &1049060985
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1049060987}
+  - component: {fileID: 1049060986}
+  m_Layer: 0
+  m_Name: BuildPanelUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1049060986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049060985}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fe2a1e24635a0349a2277b80d3d7624, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.BuildPanelUI
+  divider: {fileID: 11400000, guid: 79a5efb17e5abd24585d1fafe44d7e0d, type: 2}
+  chute: {fileID: 11400000, guid: 6b932d3cb01d19448a46789ef0cce21a, type: 2}
+  placer: {fileID: 0}
+  crafting: {fileID: 0}
+  screenOffset: {x: 12, y: 120}
+  width: 210
+  buttonHeight: 48
+--- !u!4 &1049060987
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049060985}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1086386661
 GameObject:
   m_ObjectHideFlags: 0
@@ -9987,3 +10043,4 @@ SceneRoots:
   - {fileID: 1340465047}
   - {fileID: 1984966165}
   - {fileID: 6667705737436159928}
+  - {fileID: 1049060987}

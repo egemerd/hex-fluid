@@ -40,16 +40,16 @@ namespace HexFluid
     ///   - Every Source gives its debi (LevelData.FlowOf). It moves as one stream
     ///     and never splits on its own.
     ///   - Each tile sends its water on, in this order:
-    ///       1. Chute / tunnel (Force edge): all of it goes that way (shared equally
-    ///          if there are several). Ignores the downhill rule.
-    ///       2. Divider (Split edge): it's halved between the two edges beside the
-    ///          divider (on a bottom edge: lower-left and lower-right).
+    ///       1. Chute / bridge / tunnel (Force edge): all of it goes that way (shared
+    ///          equally if there are several). Ignores the downhill rule.
+    ///       2. Divider standing on the tile: straight down is shut, it's halved
+    ///          between lower-left and lower-right.
     ///       3. Otherwise straight down; if that's closed, lower-right, then
     ///          lower-left (LevelData.autoTurn). Nothing open = it pools there.
     ///          With spreadToNeighbors on (the old way) it goes to all three open
     ///          downhill neighbours at once instead, shared equally.
     ///   - Closed means: off the board, a map wall / barricade or Block item on the
-    ///     edge, a divider on the edge, or a tile that blocks (standing Stone, rubble).
+    ///     edge, or a tile that blocks (standing Stone, rubble).
     ///   - The debi only drops by being divided or by passing standing Wood, which
     ///     soaks up a fixed amount in total. No loss with distance.
     ///   - Streams that meet add up (each batch is routed on its own; since routing is
@@ -70,6 +70,8 @@ namespace HexFluid
         public Func<HexCoord, HexCoord, EdgeFlow> edgeFlow;
         /// <summary>Where Force water across from -> to lands (a tunnel goes further). Null = 'to'.</summary>
         public Func<HexCoord, HexCoord, HexCoord> flowTarget;
+        /// <summary>What an item standing on a tile does (divider). Null = no tile items.</summary>
+        public Func<HexCoord, TileFlow> tileFlow;
         /// <summary>Board-space direction the water runs ("down").</summary>
         public Vector3 downDirection = Vector3.forward;
         /// <summary>Board-space direction that is "right" on screen (picks lower-right before lower-left).</summary>
@@ -225,22 +227,18 @@ namespace HexFluid
             }
             if (_outs.Count > 0) { Share(amount); return; }
 
-            // 2. Divider on one of the tile's lower edges: halved between the two edges
-            //    beside it (never uphill; a closed side's half goes the other way).
-            //    Seen from the tile below, a divider is just a closed edge.
-            foreach (int d in new[] { StraightDir, RightDir, LeftDir })
+            // 2. Divider standing on the tile: straight down is shut, the water is halved
+            //    lower-left + lower-right (a closed side's half goes the other way).
+            if (TileAt(cur) == TileFlow.Split)
             {
-                if (d < 0) continue;
-                HexCoord n = cur.Neighbor(d);
-                if (EdgeAt(cur, n) != EdgeFlow.Split) continue;
-                foreach (int side in new[] { d - 1, d + 1 })
+                foreach (int d in new[] { RightDir, LeftDir })
                 {
-                    HexCoord s = cur.Neighbor(side);
+                    if (d < 0) continue;
+                    HexCoord s = cur.Neighbor(d);
                     if (hasFrom && s == from) continue;
-                    if (IsUphill(side)) continue;
                     if (Passable(cur, s)) _outs.Add((s, 0f));
                 }
-                Share(amount);                                   // none open: it pools against the divider
+                Share(amount);                                   // none open: it pools on the divider
                 return;
             }
 
@@ -271,12 +269,6 @@ namespace HexFluid
             }
         }
 
-        private Vector3 _down = Vector3.forward;
-
-        /// <summary>True if the hex direction d climbs against the flow.</summary>
-        private bool IsUphill(int d) =>
-            Vector3.Dot(HexCoord.Directions[((d % 6) + 6) % 6].ToWorld(1f).normalized, _down) < -0.01f;
-
         private void Share(float amount)
         {
             if (_outs.Count == 0) return;
@@ -290,7 +282,7 @@ namespace HexFluid
             if (!level.HasTile(n)) return false;
             if (!level.IsEdgeOpen(cur, n)) return false;         // map wall / barricade
             EdgeFlow f = EdgeAt(cur, n);
-            if (f == EdgeFlow.Block || f == EdgeFlow.Split) return false;
+            if (f == EdgeFlow.Block) return false;
             return !BlocksTerrain(n);
         }
 
@@ -300,6 +292,7 @@ namespace HexFluid
         private bool Harvested(HexCoord c) => isHarvested != null && isHarvested(c);
         private EdgeFlow EdgeAt(HexCoord a, HexCoord b) => edgeFlow != null ? edgeFlow(a, b) : EdgeFlow.Default;
         private HexCoord Target(HexCoord a, HexCoord b) => flowTarget != null ? flowTarget(a, b) : b;
+        private TileFlow TileAt(HexCoord c) => tileFlow != null ? tileFlow(c) : TileFlow.Default;
 
         private static void Add(Dictionary<HexCoord, float> d, HexCoord c, float v)
         {
@@ -313,33 +306,43 @@ namespace HexFluid
         /// </summary>
         private void ComputeDirections()
         {
+            FindLowerDirections(downDirection, rightDirection, out int s, out int r, out int l);
+            StraightDir = s; RightDir = r; LeftDir = l;
+        }
+
+        /// <summary>
+        /// Hex direction indices (HexCoord.Directions) for straight down, lower-right and
+        /// lower-left, given the board-space "down" and the screen's "right". -1 = none.
+        /// </summary>
+        public static void FindLowerDirections(Vector3 downDirection, Vector3 rightDirection,
+                                               out int straight, out int lowerRight, out int lowerLeft)
+        {
             Vector3 down = new Vector3(downDirection.x, 0f, downDirection.z);
             if (down.sqrMagnitude < 1e-6f) down = Vector3.forward;
             down.Normalize();
-            _down = down;
             Vector3 right = new Vector3(rightDirection.x, 0f, rightDirection.z);
             right -= down * Vector3.Dot(right, down);
             if (right.sqrMagnitude < 1e-6f) right = Vector3.Cross(Vector3.up, down);
             right.Normalize();
 
             float best = float.MinValue;
-            StraightDir = RightDir = LeftDir = -1;
+            straight = lowerRight = lowerLeft = -1;
             for (int d = 0; d < 6; d++)
             {
                 float dot = Vector3.Dot(HexCoord.Directions[d].ToWorld(1f).normalized, down);
-                if (dot > best) { best = dot; StraightDir = d; }
+                if (dot > best) { best = dot; straight = d; }
             }
 
             var diag = new List<int>();
             for (int d = 0; d < 6; d++)
             {
-                if (d == StraightDir) continue;
+                if (d == straight) continue;
                 if (Vector3.Dot(HexCoord.Directions[d].ToWorld(1f).normalized, down) > 0.01f) diag.Add(d);
             }
             diag.Sort((a, b) => Vector3.Dot(HexCoord.Directions[b].ToWorld(1f), right)
                        .CompareTo(Vector3.Dot(HexCoord.Directions[a].ToWorld(1f), right)));
-            if (diag.Count > 0) RightDir = diag[0];
-            if (diag.Count > 1) LeftDir = diag[1];
+            if (diag.Count > 0) lowerRight = diag[0];
+            if (diag.Count > 1) lowerLeft = diag[1];
         }
 
         // ---- Queries ---------------------------------------------------------

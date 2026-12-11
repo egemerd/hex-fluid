@@ -14,11 +14,16 @@ namespace HexFluid
     ///             the downhill rule), and the tile's other directions are cut off.
     /// Add new values here only for a genuinely new behaviour; existing items
     /// keep working because they return what they always returned.
-    ///   Split   = divider: the tile's water does NOT cross this edge; it is shared
-    ///             equally between the two edges beside it (on a bottom edge: the
-    ///             lower-left and lower-right neighbours). Halves the debi each way.
     /// </summary>
-    public enum EdgeFlow { Default, Block, Force, Split }
+    public enum EdgeFlow { Default, Block, Force }
+
+    /// <summary>
+    /// What an item standing ON a tile does to the water that reaches the tile.
+    ///   Default = no effect.
+    ///   Split   = divider: straight down is shut; the water is halved and sent
+    ///             lower-left and lower-right at once (8 in -> 4 + 4).
+    /// </summary>
+    public enum TileFlow { Default, Split }
 
     [Serializable]
     public struct ResourceCost
@@ -97,6 +102,11 @@ namespace HexFluid
         /// Default: 'to', the neighbour across the edge. A tunnel sends it further.
         /// </summary>
         public virtual HexCoord GetFlowTarget(PlacedItem placed, HexCoord from, HexCoord to) => to;
+
+        // ---- For items placed on a tile (placement = Tile) ----------------------
+
+        /// <summary>What this item does to the water reaching the tile it stands on. Default = nothing.</summary>
+        public virtual TileFlow GetTileFlow(PlacedItem placed) => TileFlow.Default;
     }
 
     /// <summary>An edge between two neighbouring tiles, with a direction (from -> to).</summary>

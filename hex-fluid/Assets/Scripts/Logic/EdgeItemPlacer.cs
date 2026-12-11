@@ -52,6 +52,15 @@ namespace HexFluid
         /// <summary>The item currently armed for placing (set by the craft bar).</summary>
         public ItemDefinition Selected { get; private set; }
 
+        /// <summary>Which of a tile's lower edges a chute goes on, as the player sees it.</summary>
+        public enum ChuteAim { LowerLeft, Straight, LowerRight }
+
+        /// <summary>Where the next chute sends the water (set by the build UI).</summary>
+        public ChuteAim ChuteDirection { get; set; } = ChuteAim.Straight;
+
+        [Tooltip("Tells which way is down / lower-left / lower-right, to aim chutes. Auto-found if empty.")]
+        public WaterSimulation simulation;
+
         private LevelData Level => board != null ? board.Level : null;
         private Transform BoardT => board != null ? board.transform : transform;
         private float HexSize => Level != null ? Level.hexSize : 1f;
@@ -61,6 +70,7 @@ namespace HexFluid
             if (board == null) board = FindObjectOfType<HexBoard>();
             if (items == null) items = FindObjectOfType<ItemPlacementSystem>();
             if (crafting == null) crafting = FindObjectOfType<ItemCrafting>();
+            if (simulation == null) simulation = FindFirstObjectByType<WaterSimulation>();
         }
 
         /// <summary>
@@ -106,12 +116,31 @@ namespace HexFluid
             var def = Selected;
             if (def == null) return;
             if (crafting == null || crafting.Owned(def) <= 0) return;   // nothing made to place
-            if (!PickEdge(out var a, out var b)) return;
-            if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
-            if (items.IsForbidden(def, a, b)) { Deny(a, b); return; }
-            if (!items.CanPlace(def, a, b)) return;          // an edge it needs is taken / off the board
 
-            var placed = items.PlaceEdge(def, a, b);
+            PlacedItem placed;
+            if (def.placement == ItemPlacement.Tile)
+            {
+                // Divider: stands on the clicked tile.
+                if (!PickTile(out var c, out _)) return;
+                if (items.IsTileForbidden(c)) { Deny(c, c); return; }
+                if (!items.CanPlaceTile(def, c)) { Deny(c, c); return; }   // taken, or a chute leaves it
+                placed = items.PlaceTile(def, c);
+            }
+            else if (def is ChuteItem)
+            {
+                // Chute: on the clicked tile's lower edge in the chosen direction.
+                if (!PickTile(out var a, out _)) return;
+                if (!ChuteEdge(a, out var b) || items.IsForbidden(def, a, b) || !items.CanPlace(def, a, b)) { Deny(a, a); return; }
+                placed = items.PlaceEdge(def, a, b);
+            }
+            else
+            {
+                if (!PickEdge(out var a, out var b)) return;
+                if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
+                if (items.IsForbidden(def, a, b)) { Deny(a, b); return; }
+                if (!items.CanPlace(def, a, b)) return;          // an edge it needs is taken / off the board
+                placed = items.PlaceEdge(def, a, b);
+            }
             if (placed == null) return;
 
             crafting.Consume(def);
@@ -151,6 +180,16 @@ namespace HexFluid
 
         private void TryPickUpUnderMouse()
         {
+            // A divider is picked up by clicking near the middle of its tile...
+            if (PickTile(out var c, out float fromCentre) && items.HasTileItem(c) && fromCentre < HexSize * 0.6f)
+            {
+                var tileDef = items.TileItemDef(c);
+                items.RemoveTile(c);
+                if (crafting != null) crafting.Add(tileDef);
+                return;
+            }
+
+            // ...anything else by clicking near its edge.
             if (!PickEdge(out var a, out var b)) return;
             var def = items.EdgeItemDef(a, b);
             if (def == null) return;
@@ -158,17 +197,50 @@ namespace HexFluid
             if (crafting != null) crafting.Add(def);   // return it to the stock
         }
 
+        /// <summary>The tile below 'a' in the chosen chute direction. False if there's no such direction.</summary>
+        public bool ChuteEdge(HexCoord a, out HexCoord b)
+        {
+            b = a;
+            int straight = -1, right = -1, left = -1;
+            if (simulation != null) simulation.GetLowerDirections(out straight, out right, out left);
+            else FlowSolver.FindLowerDirections(Vector3.forward, Vector3.right, out straight, out right, out left);
+
+            int d = ChuteDirection == ChuteAim.LowerLeft ? left : ChuteDirection == ChuteAim.LowerRight ? right : straight;
+            if (d < 0) return false;
+            b = a.Neighbor(d);
+            return true;
+        }
+
+        /// <summary>The board point under the mouse (board space, y = 0).</summary>
+        private bool MouseOnBoard(out Vector3 local)
+        {
+            local = default;
+            Ray ray = cam.ScreenPointToRay(MousePosition());
+            var plane = new Plane(BoardT.up, BoardT.TransformPoint(new Vector3(0f, surfaceY, 0f)));
+            if (!plane.Raycast(ray, out float enter)) return false;
+            local = BoardT.InverseTransformPoint(ray.GetPoint(enter));
+            local.y = 0f;
+            return true;
+        }
+
+        /// <summary>The tile under the mouse, and how far the mouse is from its centre.</summary>
+        private bool PickTile(out HexCoord c, out float fromCentre)
+        {
+            c = default; fromCentre = float.MaxValue;
+            if (!MouseOnBoard(out var local)) return false;
+            c = HexCoord.FromWorld(local, HexSize);
+            if (!Level.HasTile(c)) return false;
+            Vector3 centre = c.ToWorld(HexSize);
+            centre.y = 0f;
+            fromCentre = (centre - local).magnitude;
+            return true;
+        }
+
         /// <summary>Finds the edge (between two existing tiles) nearest the mouse.</summary>
         private bool PickEdge(out HexCoord a, out HexCoord b)
         {
             a = default; b = default;
-
-            Ray ray = cam.ScreenPointToRay(MousePosition());
-            var plane = new Plane(BoardT.up, BoardT.TransformPoint(new Vector3(0f, surfaceY, 0f)));
-            if (!plane.Raycast(ray, out float enter)) return false;
-
-            Vector3 local = BoardT.InverseTransformPoint(ray.GetPoint(enter));
-            local.y = 0f;
+            if (!MouseOnBoard(out var local)) return false;
 
             HexCoord center = HexCoord.FromWorld(local, HexSize);
             if (!Level.HasTile(center)) return false;

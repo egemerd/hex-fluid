@@ -7,7 +7,8 @@ namespace HexFluid
     public class PlacedItem
     {
         public ItemDefinition def;
-        public HexCoord a, b;   // the edge the player placed it on ('a' = the tile they clicked in)
+        public HexCoord a, b;   // the edge the player placed it on ('a' = the tile they clicked in); a tile item: both = its tile
+        public bool onTile;     // stands on tile 'a' (placement = Tile) instead of on edges
         public readonly List<EdgePair> edges = new List<EdgePair>();     // every edge it covers (its footprint)
         public readonly List<GameObject> views = new List<GameObject>(); // one model per covered edge
 
@@ -46,6 +47,8 @@ namespace HexFluid
         public bool blockAroundSources = true;
 
         private readonly Dictionary<EdgeKey, PlacedItem> _edgeItems = new Dictionary<EdgeKey, PlacedItem>();
+        private readonly Dictionary<HexCoord, PlacedItem> _tileItems = new Dictionary<HexCoord, PlacedItem>();
+        private WaterSimulation _sim;
         private readonly List<PlacedItem> _items = new List<PlacedItem>();
         private readonly List<EdgePair> _footprint = new List<EdgePair>();   // scratch
         private Transform _root;
@@ -94,12 +97,15 @@ namespace HexFluid
         {
             var knocked = new List<PlacedItem>();
             foreach (var p in _items)
+            {
+                if (p.onTile) { if (p.a == c) knocked.Add(p); continue; }
                 foreach (var e in p.edges)
                     if (e.from == c || e.to == c) { knocked.Add(p); break; }
+            }
 
             foreach (var p in knocked)
             {
-                RemoveEdge(p.a, p.b);
+                Remove(p);
                 if (crafting != null) crafting.Add(p.def);
             }
         }
@@ -114,6 +120,7 @@ namespace HexFluid
                 foreach (var v in p.views)
                     if (v) v.AddComponent<TileRiseAnimator>().Play(board.riseHeight, Random.Range(0f, board.riseStagger), board.riseDuration);
             _edgeItems.Clear();
+            _tileItems.Clear();
             _items.Clear();
         }
 
@@ -146,12 +153,85 @@ namespace HexFluid
         public bool CanPlace(ItemDefinition def, HexCoord a, HexCoord b)
         {
             if (def == null || def.placement != ItemPlacement.Edge) return false;
+            if (def is ChuteItem && (_tileItems.ContainsKey(a) || HasChuteFrom(a))) return false; // one chute per tile, none under a divider
             Footprint(def, a, b);
             if (_footprint.Count == 0) return false;
             foreach (var e in _footprint)
                 if (!CanPlaceEdge(e.from, e.to)) return false;
             return true;
         }
+
+        /// <summary>True if a chute already sends tile c's water somewhere.</summary>
+        public bool HasChuteFrom(HexCoord c)
+        {
+            foreach (var p in _items)
+                if (!p.onTile && p.def is ChuteItem && p.a == c) return true;
+            return false;
+        }
+
+        // ---- Tile items (divider) ----------------------------------------------
+
+        public bool HasTileItem(HexCoord c) => _tileItems.ContainsKey(c);
+
+        public ItemDefinition TileItemDef(HexCoord c) => _tileItems.TryGetValue(c, out var p) ? p.def : null;
+
+        /// <summary>
+        /// True if the rules forbid standing anything on this tile: the water's source,
+        /// a graveyard or house, or a tile water can't enter anyway (standing stone, rubble).
+        /// </summary>
+        public bool IsTileForbidden(HexCoord c)
+        {
+            if (Level == null) return true;
+            var t = Level.GetTile(c);
+            if (t == null) return true;
+            if (t.role == TileRole.Source || t.role == TileRole.Goal || t.role == TileRole.City) return true;
+            bool harvested = harvester != null && harvester.IsHarvested(c);
+            return ResourceRules.BlocksWater(t, harvested);
+        }
+
+        /// <summary>Can 'def' stand on tile c: a tile item, an allowed tile, nothing there yet, no chute leaving it?</summary>
+        public bool CanPlaceTile(ItemDefinition def, HexCoord c) =>
+            def != null && def.placement == ItemPlacement.Tile && Level != null && Level.HasTile(c)
+            && !IsTileForbidden(c) && !_tileItems.ContainsKey(c) && !HasChuteFrom(c);
+
+        public PlacedItem PlaceTile(ItemDefinition def, HexCoord c)
+        {
+            if (!CanPlaceTile(def, c)) return null;
+            EnsureRoot();
+
+            var p = new PlacedItem { def = def, a = c, b = c, onTile = true };
+            GetTilePose(c, out var pos, out var rot);
+            Quaternion own = def.model != null ? def.model.transform.localRotation : Quaternion.identity;
+            var view = def.model != null ? Instantiate(def.model, _root) : MakeDivider(def, _root);
+            view.transform.SetPositionAndRotation(pos + rot * def.modelOffset, rot * Quaternion.Euler(def.modelRotation) * own);
+            view.name = $"{def.DisplayName} {c}";
+            p.views.Add(view);
+
+            _tileItems[c] = p;
+            _items.Add(p);
+            ItemPlaced?.Invoke(p);
+            return p;
+        }
+
+        public void RemoveTile(HexCoord c)
+        {
+            if (_tileItems.TryGetValue(c, out var p)) Remove(p);
+        }
+
+        /// <summary>Takes any placed item off the board.</summary>
+        public void Remove(PlacedItem p)
+        {
+            if (p == null) return;
+            if (p.onTile) _tileItems.Remove(p.a);
+            else foreach (var e in p.edges) _edgeItems.Remove(e.Key);
+            foreach (var v in p.views) if (v) DestroySafe(v);
+            _items.Remove(p);
+            ItemRemoved?.Invoke(p);
+        }
+
+        /// <summary>What the item standing on tile c (if any) does to the water there.</summary>
+        public TileFlow GetTileFlow(HexCoord c) =>
+            _tileItems.TryGetValue(c, out var p) ? p.def.GetTileFlow(p) : TileFlow.Default;
 
         /// <summary>
         /// True if the rules forbid building on this edge at all (not just "taken"):
@@ -210,11 +290,7 @@ namespace HexFluid
         /// <summary>Removes the item on this edge, with every other edge it covers.</summary>
         public void RemoveEdge(HexCoord a, HexCoord b)
         {
-            if (!_edgeItems.TryGetValue(EdgeKey.Between(a, b), out var p)) return;
-            foreach (var v in p.views) if (v) DestroySafe(v);
-            foreach (var e in p.edges) _edgeItems.Remove(e.Key);
-            _items.Remove(p);
-            ItemRemoved?.Invoke(p);
+            if (_edgeItems.TryGetValue(EdgeKey.Between(a, b), out var p)) Remove(p);
         }
 
         public void ClearAll()
@@ -222,6 +298,7 @@ namespace HexFluid
             foreach (var p in _items)
                 foreach (var v in p.views) if (v) DestroySafe(v);
             _edgeItems.Clear();
+            _tileItems.Clear();
             _items.Clear();
         }
 
@@ -260,20 +337,55 @@ namespace HexFluid
                 : BoardT.rotation;
         }
 
+        /// <summary>World pose for an item standing on tile c: its centre, facing the way the water runs.</summary>
+        public void GetTilePose(HexCoord c, out Vector3 pos, out Quaternion rot)
+        {
+            pos = BoardT.TransformPoint(c.ToWorld(HexSize, itemYOffset));
+            if (_sim == null) _sim = FindFirstObjectByType<WaterSimulation>();
+            Vector3 down = _sim != null ? _sim.DownDirection : Vector3.forward;
+            down.y = 0f;
+            rot = down.sqrMagnitude > 1e-6f ? BoardT.rotation * Quaternion.LookRotation(down, Vector3.up) : BoardT.rotation;
+        }
+
         private GameObject MakeBar(ItemDefinition def, Transform parent)
         {
             var root = new GameObject("ItemView");
             root.transform.SetParent(parent, false);
+            if (def is ChuteItem)
+            {
+                // A chute: a low trough running across the edge, the way the water goes.
+                AddBlock(root, def, new Vector3(HexSize * 0.28f, HexSize * 0.08f, HexSize * 0.9f), new Vector3(0f, HexSize * 0.04f, 0f), 0f);
+                AddBlock(root, def, new Vector3(HexSize * 0.05f, HexSize * 0.18f, HexSize * 0.9f), new Vector3(HexSize * 0.14f, HexSize * 0.09f, 0f), 0f);
+                AddBlock(root, def, new Vector3(HexSize * 0.05f, HexSize * 0.18f, HexSize * 0.9f), new Vector3(-HexSize * 0.14f, HexSize * 0.09f, 0f), 0f);
+                return root;
+            }
+            // long axis (X) spans the shared edge; thin along Z (across, the way water crosses)
+            AddBlock(root, def, new Vector3(HexSize * 0.9f, HexSize * 0.4f, HexSize * 0.12f), new Vector3(0f, HexSize * 0.2f, 0f), 0f);
+            return root;
+        }
 
+        /// <summary>Placeholder divider: a wedge (an upside-down V) pointing up-stream, on the tile's centre.</summary>
+        private GameObject MakeDivider(ItemDefinition def, Transform parent)
+        {
+            var root = new GameObject("ItemView");
+            root.transform.SetParent(parent, false);
+            // Two arms from the apex (up-stream, -Z) out to lower-left and lower-right (+Z).
+            var size = new Vector3(HexSize * 0.55f, HexSize * 0.35f, HexSize * 0.1f);
+            AddBlock(root, def, size, new Vector3(HexSize * 0.16f, HexSize * 0.17f, 0f), -53f);
+            AddBlock(root, def, size, new Vector3(-HexSize * 0.16f, HexSize * 0.17f, 0f), 53f);
+            return root;
+        }
+
+        private void AddBlock(GameObject root, ItemDefinition def, Vector3 scale, Vector3 pos, float yaw)
+        {
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             var col = cube.GetComponent<Collider>();
             if (col != null) DestroySafe(col);
             cube.transform.SetParent(root.transform, false);
-            // long axis (X) spans the shared edge; thin along Z (across, the way water crosses)
-            cube.transform.localScale = new Vector3(HexSize * 0.9f, HexSize * 0.4f, HexSize * 0.12f);
-            cube.transform.localPosition = new Vector3(0f, HexSize * 0.2f, 0f);
+            cube.transform.localScale = scale;
+            cube.transform.localPosition = pos;
+            cube.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             cube.GetComponent<MeshRenderer>().sharedMaterial = new Material(BorrowBaseMaterial()) { color = def.color };
-            return root;
         }
 
         private static Material BorrowBaseMaterial()

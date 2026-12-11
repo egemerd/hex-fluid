@@ -48,11 +48,11 @@ namespace HexFluid.EditorTools
             LevelData level = ExampleLevel();
             try
             {
-                allPassed &= Case(sb, level, "break nothing", new HexCoord[0], null,
+                allPassed &= Case(sb, level, "break nothing", new HexCoord[0], null, null,
                     expectWin: false, houseIn: 3, graveIn: 0, extra: s => Near(s.absorbed, Tree, 3));
-                allPassed &= Case(sb, level, "break the rock", new[] { Rock }, null,
+                allPassed &= Case(sb, level, "break the rock", new[] { Rock }, null, null,
                     expectWin: true, houseIn: 0, graveIn: 6, extra: null);
-                allPassed &= Case(sb, level, "break the tree", new[] { Tree }, null,
+                allPassed &= Case(sb, level, "break the tree", new[] { Tree }, null, null,
                     expectWin: false, houseIn: 6, graveIn: 0, extra: null);
 
                 // A divider under the source (rock broken): 3 go to each lower side.
@@ -60,8 +60,14 @@ namespace HexFluid.EditorTools
                 // so its half goes the other way: all 6 to (1,0). Checks "closed side's
                 // half goes the other way".
                 allPassed &= Case(sb, level, "divider, one side closed", new[] { Rock },
-                    (a, b) => a == Source && b == Rock ? EdgeFlow.Split : EdgeFlow.Default,
+                    null, c => c == Source ? TileFlow.Split : TileFlow.Default,
                     expectWin: false, houseIn: 3, graveIn: 0, extra: s => Near(s.InflowOf(Side), 6));
+
+                // A chute on the empty tile (1,1), aimed lower-left: all 6 go to (0,2) and
+                // on into the graveyard. Nothing broken, nothing lost -> WIN.
+                allPassed &= Case(sb, level, "chute turns the water lower-left", new HexCoord[0],
+                    (a, b) => a == Empty && b == Center ? EdgeFlow.Force : EdgeFlow.Default, null,
+                    expectWin: true, houseIn: 0, graveIn: 6, extra: s => Near(s.InflowOf(Center), 6));
             }
             finally { UnityEngine.Object.DestroyImmediate(level); }
 
@@ -70,7 +76,7 @@ namespace HexFluid.EditorTools
             try
             {
                 allPassed &= Case(sb, diamond, "divider halves, streams merge", new HexCoord[0],
-                    (a, b) => a == new HexCoord(0, 0) && b == new HexCoord(0, 1) ? EdgeFlow.Split : EdgeFlow.Default,
+                    null, c => c == new HexCoord(0, 0) ? TileFlow.Split : TileFlow.Default,
                     expectWin: true, houseIn: 0, graveIn: 6,
                     extra: s => Near(s.InflowOf(new HexCoord(1, 0)), 3) && Near(s.InflowOf(new HexCoord(-1, 1)), 3)
                              && Near(s.InflowOf(new HexCoord(0, 1)), 6));
@@ -82,7 +88,7 @@ namespace HexFluid.EditorTools
         }
 
         private static bool Case(StringBuilder sb, LevelData level, string name, HexCoord[] broken,
-                                 Func<HexCoord, HexCoord, EdgeFlow> items,
+                                 Func<HexCoord, HexCoord, EdgeFlow> items, Func<HexCoord, TileFlow> tileItems,
                                  bool expectWin, float houseIn, float graveIn, Func<FlowSolver, bool> extra)
         {
             var harvested = new HashSet<HexCoord>(broken);
@@ -91,6 +97,7 @@ namespace HexFluid.EditorTools
                 level = level,
                 isHarvested = harvested.Contains,
                 edgeFlow = items,
+                tileFlow = tileItems,
                 downDirection = Vector3.forward,
                 rightDirection = Vector3.right,
             };
@@ -144,8 +151,8 @@ namespace HexFluid.EditorTools
             var l = ScriptableObject.CreateInstance<LevelData>();
             l.name = "DebiDiamond (check)";
             l.sourceFlow = 6; l.goalRequired = 6;
-            // The divider sits on (0,0)'s bottom edge. Neither side tile has a tile straight
-            // below it, so each turns back in under the divider, into (0,1): 3 + 3 = 6.
+            // The divider stands on (0,0). Neither side tile has a tile straight
+            // below it, so each turns back in under it, into (0,1): 3 + 3 = 6.
             l.tiles.Add(new HexTileData(new HexCoord(0, 0)) { role = TileRole.Source });
             l.tiles.Add(new HexTileData(new HexCoord(0, 1)));                // under the divider: the halves meet here
             l.tiles.Add(new HexTileData(new HexCoord(1, 0)));                // lower-right

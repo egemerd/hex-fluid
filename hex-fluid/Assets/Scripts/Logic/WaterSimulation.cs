@@ -12,9 +12,10 @@ namespace HexFluid
     ///   - Every Source gives its debi (e.g. 6). It runs straight down the board
     ///     (flowDirection); if that's closed it turns lower-right, then lower-left;
     ///     with nowhere to go it pools. It never splits by itself.
-    ///   - Items act through their edge (GetEdgeFlow): Block (wall) closes the edge,
-    ///     Force (chute / tunnel) takes all the water that way, Split (divider) halves
-    ///     it between the two edges beside it. A fixed map wall always blocks.
+    ///   - Edge items act through their edge (GetEdgeFlow): Block (wall) closes the
+    ///     edge, Force (chute / bridge / tunnel) takes all the water that way. A fixed
+    ///     map wall always blocks. A divider stands on a tile (GetTileFlow): straight
+    ///     down is shut and the water is halved lower-left + lower-right.
     ///   - Terrain (see ResourceRules): standing Stone blocks, standing Wood soaks up a
     ///     fixed amount. Harvested, both let water through untouched (rubble still blocks).
     ///   - Streams that meet add up. No loss with distance.
@@ -495,7 +496,8 @@ namespace HexFluid
             _solver.isHarvested = harvester != null ? (Func<HexCoord, bool>)harvester.IsHarvested : null;
             _solver.edgeFlow = items != null ? (Func<HexCoord, HexCoord, EdgeFlow>)items.GetEdgeFlow : null;
             _solver.flowTarget = items != null ? (Func<HexCoord, HexCoord, HexCoord>)items.GetFlowTarget : null;
-            _solver.downDirection = flowDirection.sqrMagnitude > 0.0001f ? flowDirection : Vector3.back;
+            _solver.tileFlow = items != null ? (Func<HexCoord, TileFlow>)items.GetTileFlow : null;
+            _solver.downDirection = DownDirection;
             _solver.rightDirection = ScreenRight();
             _solver.spreadToNeighbors = spreadToNeighbors;
             _solver.Solve();
@@ -511,11 +513,21 @@ namespace HexFluid
             return _solver.LastStep;
         }
 
+        /// <summary>Board-space direction the water runs.</summary>
+        public Vector3 DownDirection => flowDirection.sqrMagnitude > 0.0001f ? flowDirection : Vector3.back;
+
+        /// <summary>
+        /// Hex direction indices for straight down, lower-right and lower-left as the
+        /// player sees them now (-1 = none). Used to aim a chute.
+        /// </summary>
+        public void GetLowerDirections(out int straight, out int lowerRight, out int lowerLeft) =>
+            FlowSolver.FindLowerDirections(DownDirection, ScreenRight(), out straight, out lowerRight, out lowerLeft);
+
         /// <summary>
         /// The board direction that shows as "right" through the game camera, so
         /// water that turns goes lower-right on screen first. Board +X without a camera.
         /// </summary>
-        private Vector3 ScreenRight()
+        public Vector3 ScreenRight()
         {
             Camera cam = GameCamera.Current;
             if (cam == null) return Vector3.right;

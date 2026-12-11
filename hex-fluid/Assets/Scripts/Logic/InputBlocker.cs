@@ -20,6 +20,9 @@ namespace HexFluid
 
         public static bool Blocked => _owners.Count > 0 || Time.frameCount == _releasedFrame;
 
+        /// <summary>Blocked by something other than 'me' (e.g. a popup over a panel that blocks while hovered).</summary>
+        public static bool BlockedByOthers(object me) => _owners.Count > (_owners.Contains(me) ? 1 : 0);
+
         public static void Block(object owner)
         {
             if (owner != null) _owners.Add(owner);
