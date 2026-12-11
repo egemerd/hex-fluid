@@ -13,11 +13,196 @@ MonoBehaviour:
   m_Name: YeniLevelDeneme
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.LevelData
   hexSize: 1
-  tiles: []
+  tiles:
+  - coord:
+      q: 0
+      r: -5
+    modelIndex: -1
+    role: 1
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 1
+      r: -5
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 1
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -3
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: -1
+      r: -3
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: -1
+      r: -2
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 2
+      r: -5
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 3
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 2
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 1
+      r: -3
+    modelIndex: -1
+    role: 3
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 1
+      r: -2
+    modelIndex: -1
+    role: 3
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -2
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 2
+      r: -3
+    modelIndex: -1
+    role: 3
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -1
+    modelIndex: -1
+    role: 2
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: -1
+      r: -1
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: -2
+      r: -2
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
+  - coord:
+      q: -2
+      r: -1
+    modelIndex: -1
+    role: 3
+    resource: 0
+    resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
+    customTag: 
   edges: []
   defaultTileModel: {fileID: 0}
   tileModels: []
   waterStepsPerTurn: 1
+  sourceFlow: 6
+  goalRequired: 4
+  cityOverflow: 1
+  woodAbsorb: 3
+  autoTurn: 1
   maxHarvests: 0
   isBoss: 0
   boss: {fileID: 0}

@@ -32,7 +32,7 @@ namespace HexFluid
         [Header("References")]
         public HexBoard board;
 
-        [Tooltip("Knows which resource tiles were harvested (destroyed): nothing can be built next to those. Auto-found if empty.")]
+        [Tooltip("Knows which resource tiles get harvested: items on a harvested tile's edges are knocked off. Auto-found if empty.")]
         public HexHarvester harvester;
 
         [Tooltip("Items knocked off by a harvest go back here. Auto-found if empty.")]
@@ -104,9 +104,6 @@ namespace HexFluid
             }
         }
 
-        /// <summary>A harvested resource tile: destroyed, so it can't hold anything.</summary>
-        private bool IsGone(HexCoord c) => harvester != null && harvester.IsHarvested(c);
-
         // A new level starts empty: the old level's items go with it.
         private void OnLevelLoaded(LevelData level) => ClearAll();
 
@@ -140,7 +137,7 @@ namespace HexFluid
             if (Level == null) return false;
             if (!Level.HasTile(a) || !Level.HasTile(b)) return false;
             if (a.DistanceTo(b) != 1) return false;              // must be adjacent
-            if (IsGone(a) || IsGone(b)) return false;            // a harvested (destroyed) tile on either side
+            // A harvested tile is open ground now (see HexBoard.SpawnGround): building beside it is fine.
             if (IsEdgeForbidden(a, b)) return false;             // a rule says no building here
             return !_edgeItems.ContainsKey(EdgeKey.Between(a, b)); // one item per edge
         }

@@ -30,6 +30,7 @@ namespace HexFluid.EditorTools
             SetResource,
             SetModel,
             Barricade,
+            SetFlow,
         }
 
         private PaintMode mode = PaintMode.AddRemoveTile;
@@ -39,6 +40,8 @@ namespace HexFluid.EditorTools
         private ResourceType paintResource = ResourceType.Wood;
         private int paintResourceAmount = 3;
         private int paintModelIndex = -1;
+        private bool paintRubble = false;
+        private int paintFlow = 0;
 
         // view
         private Vector2 pan = new Vector2(320, 260);
@@ -131,7 +134,7 @@ namespace HexFluid.EditorTools
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             mode = (PaintMode)GUILayout.Toolbar((int)mode, new[]
             {
-                "Tile", "Role", "Resource", "Model", "Barricade"
+                "Tile", "Role", "Resource", "Model", "Barricade", "Debi"
             });
 
             switch (mode)
@@ -145,6 +148,16 @@ namespace HexFluid.EditorTools
                 case PaintMode.SetResource:
                     paintResource = (ResourceType)EditorGUILayout.EnumPopup("Resource", paintResource);
                     paintResourceAmount = EditorGUILayout.IntField("Amount", paintResourceAmount);
+                    paintRubble = EditorGUILayout.Toggle(
+                        new GUIContent("Leaves rubble", "Harvested, it leaves rubble that still blocks the water (a safe harvest)."), paintRubble);
+                    break;
+                case PaintMode.SetFlow:
+                    paintFlow = Mathf.Max(0, EditorGUILayout.IntField(
+                        new GUIContent("Debi", "Source: water it gives. Goal: water it needs. City: water that overflows it. Wood: water it absorbs. 0 = level default."),
+                        paintFlow));
+                    EditorGUILayout.LabelField(
+                        $"Level defaults: source {level.sourceFlow}, goal {level.goalRequired}, house {level.cityOverflow}, wood absorbs {level.woodAbsorb}. Auto-turn: {(level.autoTurn ? "on" : "off")}.",
+                        EditorStyles.miniLabel);
                     break;
                 case PaintMode.SetModel:
                     EditorGUILayout.LabelField($"Model palette size: {level.tileModels.Count} (-1 = default)");
@@ -195,6 +208,21 @@ namespace HexFluid.EditorTools
                 var st = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
                 st.normal.textColor = Color.black;
                 GUI.Label(new Rect(c.x - 20, c.y - 8, 40, 16), $"{t.coord.q},{t.coord.r}", st);
+
+                // debi number (source gives / goal needs / house takes / wood absorbs), rubble mark
+                int flow = level.FlowOf(t);
+                string tag = t.role == TileRole.Source ? $"+{flow}"
+                           : t.role == TileRole.Goal ? $"need {flow}"
+                           : t.role == TileRole.City ? $"<{flow}"
+                           : t.resource == ResourceType.Wood ? $"-{flow}"
+                           : t.resource == ResourceType.Stone ? "X" : "";
+                if (t.leavesRubble) tag += " r";
+                if (tag.Length > 0)
+                {
+                    var ft = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleCenter };
+                    ft.normal.textColor = t.flow > 0 ? new Color(0.1f, 0.2f, 0.7f) : new Color(0.15f, 0.15f, 0.15f);
+                    GUI.Label(new Rect(c.x - 24, c.y + 3, 48, 14), tag, ft);
+                }
             }
 
             // Draw barricades/walls on edges.
@@ -351,7 +379,13 @@ namespace HexFluid.EditorTools
                     if (tile == null) { tile = new HexTileData(c); level.tiles.Add(tile); }
                     tile.resource = paintResource;
                     tile.resourceAmount = paintResourceAmount;
+                    tile.leavesRubble = paintResource != ResourceType.None && paintRubble;
                     if (paintResource != ResourceType.None) tile.role = TileRole.Resource;
+                    break;
+
+                case PaintMode.SetFlow:
+                    if (tile == null) return;
+                    tile.flow = paintFlow;
                     break;
 
                 case PaintMode.SetModel:

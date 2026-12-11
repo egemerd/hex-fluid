@@ -14,8 +14,11 @@ namespace HexFluid
     ///             the downhill rule), and the tile's other directions are cut off.
     /// Add new values here only for a genuinely new behaviour; existing items
     /// keep working because they return what they always returned.
+    ///   Split   = divider: the tile's water does NOT cross this edge; it is shared
+    ///             equally between the two edges beside it (on a bottom edge: the
+    ///             lower-left and lower-right neighbours). Halves the debi each way.
     /// </summary>
-    public enum EdgeFlow { Default, Block, Force }
+    public enum EdgeFlow { Default, Block, Force, Split }
 
     [Serializable]
     public struct ResourceCost

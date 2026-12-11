@@ -34,6 +34,7 @@ namespace HexFluid
         public WaterSimulation water;
         public PlayerInventory inventory;
         public ItemCrafting crafting;
+        public HexHarvester harvester;
 
         [Tooltip("Runs the boss of boss levels. Added to this object automatically if the scene has none.")]
         public BossDirector bosses;
@@ -199,10 +200,14 @@ namespace HexFluid
             }
         }
 
+        /// <summary>Pickaxes left over across all levels (best per level). See PickBank.</summary>
+        public int SavedPicksTotal => PickBank.Total(levels);
+
         private void OnWon()
         {
             Sfx.Stop(floodStartSound);
             Sfx.Play(solveSound);
+            RecordSavedPicks();
             if (autoAdvanceOnWin) After(nextLevelDelay, NextLevel);
         }
 
@@ -211,6 +216,16 @@ namespace HexFluid
             Sfx.Stop(floodStartSound);
             Sfx.Play(unsolveSound);
             if (restartOnFail) After(restartDelay, RestartLevel);
+        }
+
+        /// <summary>Breaking less is rewarded: unused pickaxes are banked (only counted for now).</summary>
+        private void RecordSavedPicks()
+        {
+            if (harvester == null) harvester = FindFirstObjectByType<HexHarvester>();
+            if (harvester == null || harvester.MaxHarvests <= 0 || CurrentLevel == null) return;
+            int saved = harvester.HarvestsLeft;
+            if (PickBank.Record(CurrentLevel.name, saved))
+                Debug.Log($"Saved {saved} pickaxe(s) on {CurrentLevel.name}. Total saved: {SavedPicksTotal}.", this);
         }
 
         /// <summary>Runs 'then' after a delay. Any level load in between (R, Esc...) cancels it.</summary>

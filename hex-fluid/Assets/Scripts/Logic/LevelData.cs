@@ -35,6 +35,35 @@ namespace HexFluid
         [Tooltip("How many tiles water advances per step (flood-fill rings).")]
         public int waterStepsPerTurn = 1;
 
+        [Header("Debi (flow amounts) - a tile's own 'flow' number overrides these")]
+        [Tooltip("How much water a Source gives.")]
+        [Min(1)] public int sourceFlow = 6;
+
+        [Tooltip("How much water a Goal (graveyard) must collect to win. It takes any amount.")]
+        [Min(1)] public int goalRequired = 4;
+
+        [Tooltip("How much water makes a City (house) overflow = LOSE. 1 = a single unit is enough.")]
+        [Min(1)] public int cityOverflow = 1;
+
+        [Tooltip("How much a standing Wood tile absorbs from the water passing through it (in total).")]
+        [Min(0)] public int woodAbsorb = 3;
+
+        [Tooltip("ON: water whose way straight down is closed turns lower-right, then lower-left. " +
+                 "OFF: it pools where it is; only a placed item (chute / divider) can turn it.")]
+        public bool autoTurn = true;
+
+        /// <summary>The debi number for a tile: its own 'flow', or this level's default for its kind.</summary>
+        public int FlowOf(HexTileData t)
+        {
+            if (t == null) return 0;
+            if (t.flow > 0) return t.flow;
+            if (t.role == TileRole.Source) return sourceFlow;
+            if (t.role == TileRole.Goal) return goalRequired;
+            if (t.role == TileRole.City) return cityOverflow;
+            if (t.resource == ResourceType.Wood) return woodAbsorb;
+            return 0;
+        }
+
         [Header("Harvest")]
         [Tooltip("Most resource tiles the player may harvest in this level. 0 = unlimited.")]
         [Min(0)] public int maxHarvests = 0;

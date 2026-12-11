@@ -6,24 +6,23 @@ using UnityEngine;
 namespace HexFluid
 {
     /// <summary>
-    /// The water flow. Starts at Source tiles and spreads DOWNWARD only.
+    /// The water flow, as a DEBI: an amount of water that moves as one stream.
     ///
-    /// Rules (all enforced here):
-    ///   - Water starts at every Source tile.
-    ///   - It only enters a neighbor that is lower down the board (the flow direction).
-    ///   - What an item does to an edge comes from the item itself (GetEdgeFlow):
-    ///     Block stops it, Force funnels it across even if not downhill. A Force edge
-    ///     only pushes water AWAY from the side it arrived on, never back over itself.
-    ///     Where forced water lands also comes from the item (GetFlowTarget): the
-    ///     neighbour across the edge, or further for a tunnel, which skips the tile
-    ///     in between.
-    ///     A fixed map wall always blocks (see ItemPlacementSystem).
-    ///   - It can't enter a stone tile, or a wood tile that was harvested. Unharvested
-    ///     wood floods like a normal tile (see ResourceRules).
-    ///   - Entering a City (house) = LOSE, straight away.
-    ///   - Water keeps spreading until no tile can take more. Then: if it reached every
-    ///     Goal tile (and no city got flooded) = WIN, otherwise = LOSE (goal not reached).
-    ///     A level with no Goal tile wins just by keeping the cities dry.
+    /// Rules (worked out by FlowSolver, judged here):
+    ///   - Every Source gives its debi (e.g. 6). It runs straight down the board
+    ///     (flowDirection); if that's closed it turns lower-right, then lower-left;
+    ///     with nowhere to go it pools. It never splits by itself.
+    ///   - Items act through their edge (GetEdgeFlow): Block (wall) closes the edge,
+    ///     Force (chute / tunnel) takes all the water that way, Split (divider) halves
+    ///     it between the two edges beside it. A fixed map wall always blocks.
+    ///   - Terrain (see ResourceRules): standing Stone blocks, standing Wood soaks up a
+    ///     fixed amount. Harvested, both let water through untouched (rubble still blocks).
+    ///   - Streams that meet add up. No loss with distance.
+    ///   - A City (house) overflows once LevelData.cityOverflow water gets in = LOSE,
+    ///     the moment the visible water brings it there.
+    ///   - A Goal (graveyard) takes any amount. When the water has settled: every goal
+    ///     holds at least its requirement (and no house overflowed) = WIN, otherwise
+    ///     LOSE (goal not reached). A level with no Goal wins by keeping houses dry.
     ///
     /// How it plays: StartSimulation() works the whole flood out up front with the
     /// rules above (which tile gets water on which step, and from where), then plays
@@ -88,6 +87,9 @@ namespace HexFluid
         [Tooltip("Show the flood stage (Cloudburst, Flooding commenced...) etched onto the table beside the board. Created automatically if the scene has no FloodStageBadge.")]
         public bool showStageBadge = true;
 
+        [Tooltip("Show the debi numbers on the board (what each terrain does, how much crossed each edge, graveyard fill). Adds a FlowReadout if the scene has none.")]
+        public bool showFlowNumbers = true;
+
         [Header("Per-tile indicator (old)")]
         [Tooltip("Also mark each tile the water reaches with the prefab / blue plane below. Off by default: the stage badge replaces it.")]
         public bool showTileIndicators = false;
@@ -135,6 +137,9 @@ namespace HexFluid
         [Tooltip("Local direction that counts as 'down' the board. Default -Z. Flip it if your source ends up at the bottom.")]
         public Vector3 flowDirection = new Vector3(0f, 0f, -1f);
 
+        [Tooltip("OFF (new): the water moves as one stream, one tile at a time: straight down, else lower-right, else lower-left. ON (old): it spreads to every open downhill neighbour at once, the debi shared equally between them.")]
+        public bool spreadToNeighbors = false;
+
         [Tooltip("Start as soon as each level is built (for testing). Normally the Start button calls StartSimulation().")]
         public bool autoStart = false;
 
@@ -145,9 +150,28 @@ namespace HexFluid
         /// <summary>Why the level was lost (None while not lost).</summary>
         public LoseReason LostBecause { get; private set; }
 
-        /// <summary>How many goal tiles the visible water has reached / the level has.</summary>
+        /// <summary>How many goal tiles hold enough water so far / the level has.</summary>
         public int GoalsReached { get; private set; }
         public int GoalCount { get; private set; }
+
+        /// <summary>Water the visible flood has brought to the goals so far / how much they need in total.</summary>
+        public float GoalFill { get; private set; }
+        public int GoalNeed { get; private set; }
+
+        /// <summary>The house that overflowed (when LostBecause == CityFlooded).</summary>
+        public HexCoord? FloodedCity { get; private set; }
+
+        /// <summary>The worked-out flow of the current run (amounts per edge / tile). Null before the first run.</summary>
+        public FlowSolver Flow => _planned ? _solver : null;
+
+        /// <summary>Water the visible flood has brought into this tile so far.</summary>
+        public float RevealedInflow(HexCoord c) => _revealedFill.TryGetValue(c, out float v) ? v : 0f;
+
+        /// <summary>True once the visible water has crossed this edge.</summary>
+        public bool IsRevealed(FlowEdgeInfo e) => e != null && WaterTime >= e.step - 0.5f;
+
+        /// <summary>Fires when a run's flow has been worked out (right after Start).</summary>
+        public event Action FlowPlanned;
 
         /// <summary>The playback clock, in tiles: water reaches a tile's centre at its arrival step.</summary>
         public float WaterTime { get; private set; }
@@ -198,6 +222,12 @@ namespace HexFluid
         // Tiles the visible water has actually reached so far.
         private readonly HashSet<HexCoord> _reached = new HashSet<HexCoord>();
 
+        // The debi plan, and how much of each tile's water the visible flood has brought so far.
+        private readonly FlowSolver _solver = new FlowSolver();
+        private bool _planned;
+        private readonly Dictionary<HexCoord, float> _revealedFill = new Dictionary<HexCoord, float>();
+        private readonly Dictionary<HexCoord, int> _revealedCount = new Dictionary<HexCoord, int>();
+
         private readonly Dictionary<HexCoord, GameObject> _waterViews = new Dictionary<HexCoord, GameObject>();
         private readonly Dictionary<HexCoord, FloodedTile> _tileViews = new Dictionary<HexCoord, FloodedTile>();
         private readonly Dictionary<Mesh, float> _meshTop = new Dictionary<Mesh, float>();
@@ -227,6 +257,8 @@ namespace HexFluid
             SetWaterTime(0f);
             if (showStageBadge && FindFirstObjectByType<FloodStageBadge>() == null)
                 new GameObject("FloodStageBadge").AddComponent<FloodStageBadge>().simulation = this;
+            if (showFlowNumbers && FindFirstObjectByType<FlowReadout>() == null)
+                gameObject.AddComponent<FlowReadout>().simulation = this;
         }
 
         /// <summary>
@@ -299,11 +331,14 @@ namespace HexFluid
         {
             Won = Lost = false;
             LostBecause = LoseReason.None;
+            FloodedCity = null;
             GoalsReached = 0;
             GoalCount = 0;
+            GoalFill = 0f;
+            GoalNeed = 0;
             if (Level != null)
                 foreach (var t in Level.tiles)
-                    if (t.role == TileRole.Goal) GoalCount++;
+                    if (t.role == TileRole.Goal) { GoalCount++; GoalNeed += Level.FlowOf(t); }
         }
 
         /// <summary>Begin the water flow from the start. Hook your Start button to this.</summary>
@@ -336,7 +371,8 @@ namespace HexFluid
             SetWaterTime(0f);
             Running = true;
             SetStage(FloodStage.Flooding);
-            RevealReached();                                     // sources (a source on a city loses here)
+            FlowPlanned?.Invoke();
+            RevealReached();                                     // the sources' own water
             _run = StartCoroutine(RunFlow());
         }
 
@@ -356,9 +392,10 @@ namespace HexFluid
                 if (!decided && WaterTime >= _endTime)
                 {
                     decided = true;
-                    if (!Lost)                                   // settled and no city flooded...
+                    RevealAll();                                 // count every last drop before judging
+                    if (!Lost)                                   // settled and no house overflowed...
                     {
-                        if (GoalsReached >= GoalCount) Win();    // ...and the water got to every goal
+                        if (GoalsReached >= GoalCount) Win();    // ...and every graveyard got enough
                         else Lose(LoseReason.GoalNotReached);
                     }
                 }
@@ -381,25 +418,59 @@ namespace HexFluid
         }
 
         /// <summary>
-        /// A tile counts as reached once the front crosses into it (half a tile before
-        /// its centre). That's when its indicator appears, a city loses and a goal counts.
+        /// A batch of water counts as arrived once the front crosses into its tile (half
+        /// a tile before the centre). That's when a tile's indicator appears, a house
+        /// fills (and overflows) and a graveyard's count goes up.
         /// </summary>
-        private void RevealReached()
+        private void RevealReached() => Reveal(WaterTime);
+
+        private void RevealAll() => Reveal(float.MaxValue);
+
+        private void Reveal(float time)
         {
             foreach (var kv in _arrival)
             {
-                if (_reached.Contains(kv.Key) || WaterTime < kv.Value - 0.5f) continue;
+                if (_reached.Contains(kv.Key) || time < kv.Value - 0.5f) continue;
                 _reached.Add(kv.Key);
                 if (showTileIndicators) _waterViews[kv.Key] = SpawnWater(kv.Key);
+            }
+            if (!_planned) return;
 
-                TileRole role = Level.GetTile(kv.Key).role;
-                if (role == TileRole.Goal) GoalsReached++;
-                if (!Lost && role == TileRole.City) Lose(LoseReason.CityFlooded);
+            foreach (var kv in _solver.deliveries)
+            {
+                _revealedCount.TryGetValue(kv.Key, out int done);
+                if (done >= kv.Value.Count) continue;
+                _revealedFill.TryGetValue(kv.Key, out float fill);
+                while (done < kv.Value.Count && time >= kv.Value[done].step - 0.5f)
+                    fill += kv.Value[done++].amount;
+                _revealedCount[kv.Key] = done;
+                _revealedFill[kv.Key] = fill;
+
+                HexTileData td = Level.GetTile(kv.Key);
+                if (!Lost && td.role == TileRole.City && fill >= Level.FlowOf(td) - FlowSolver.Epsilon)
+                {
+                    FloodedCity = kv.Key;
+                    Lose(LoseReason.CityFlooded);
+                }
+            }
+            UpdateGoals();
+        }
+
+        private void UpdateGoals()
+        {
+            GoalFill = 0f;
+            GoalsReached = 0;
+            foreach (var t in Level.tiles)
+            {
+                if (t.role != TileRole.Goal) continue;
+                float fill = RevealedInflow(t.coord);
+                GoalFill += fill;
+                if (fill >= Level.FlowOf(t) - FlowSolver.Epsilon) GoalsReached++;
             }
         }
 
         // =====================================================================
-        // Flow rules (worked out up front)
+        // Flow rules (worked out up front, by FlowSolver)
         // =====================================================================
 
         private void SeedSources()
@@ -413,125 +484,44 @@ namespace HexFluid
         }
 
         /// <summary>
-        /// Runs the rules step by step until the water settles or reaches a city, and
-        /// records which step each tile gets water on. Returns the last step.
+        /// Works out the whole run with FlowSolver: how much water crosses every edge
+        /// and when it gets everywhere. Fills the tile plan the visuals read. Returns
+        /// the last step.
         /// </summary>
         private int PlanFlood()
         {
             SeedSources();
-            if (AnyCityFlooded()) return 0;                      // a source sits on a city
+            _solver.level = Level;
+            _solver.isHarvested = harvester != null ? (Func<HexCoord, bool>)harvester.IsHarvested : null;
+            _solver.edgeFlow = items != null ? (Func<HexCoord, HexCoord, EdgeFlow>)items.GetEdgeFlow : null;
+            _solver.flowTarget = items != null ? (Func<HexCoord, HexCoord, HexCoord>)items.GetFlowTarget : null;
+            _solver.downDirection = flowDirection.sqrMagnitude > 0.0001f ? flowDirection : Vector3.back;
+            _solver.rightDirection = ScreenRight();
+            _solver.spreadToNeighbors = spreadToNeighbors;
+            _solver.Solve();
+            _planned = true;
 
-            int step = 0;
-            while (true)
+            foreach (var kv in _solver.arrival)
             {
-                var next = SpreadOneStep();
-                if (next.Count == 0) break;                      // settled
-                step++;
-
-                bool cityHit = false;
-                foreach (var n in next)
-                {
-                    _flooded.Add(n);
-                    _arrival[n] = step;
-                    if (Level.GetTile(n).role == TileRole.City) cityHit = true;
-                }
-                if (cityHit) break;                              // the water stops at the city
+                _flooded.Add(kv.Key);
+                _arrival[kv.Key] = kv.Value;
             }
-            return step;
-        }
-
-        /// <summary>Every tile the current water may enter on the next step.</summary>
-        private HashSet<HexCoord> SpreadOneStep()
-        {
-            var next = new HashSet<HexCoord>();
-
-            foreach (var cur in _flooded)
-            {
-                // First, does this tile have any bridge / tunnel (Force) edges? If so,
-                // the water is funnelled: it goes ONLY through them, and the tile's
-                // other directions are cut off.
-                List<HexCoord> bridged = null;
-                for (int d = 0; d < 6; d++)
-                {
-                    var n = cur.Neighbor(d);
-                    if (FlowAcross(cur, n) == EdgeFlow.Force)
-                    {
-                        if (bridged == null) bridged = new List<HexCoord>();
-                        bridged.Add(FlowTarget(cur, n));        // the neighbour, or a tunnel's far end
-                    }
-                }
-
-                if (bridged != null)
-                {
-                    // Funnel: only the forced edges, and they ignore the downhill rule.
-                    foreach (var target in bridged)
-                        Consider(cur, target, next, ignoreDownhill: true);
-                }
-                else
-                {
-                    // Normal spread: every downhill neighbour that isn't barricaded.
-                    for (int d = 0; d < 6; d++)
-                    {
-                        var n = cur.Neighbor(d);
-                        if (FlowAcross(cur, n) == EdgeFlow.Block) continue;
-                        Consider(cur, n, next, ignoreDownhill: false);
-                    }
-                }
-            }
-            return next;
-        }
-
-        /// <summary>Adds 'n' to the flood set for this step if water may enter it from 'cur'.</summary>
-        private void Consider(HexCoord cur, HexCoord n, HashSet<HexCoord> next, bool ignoreDownhill)
-        {
-            if (_flooded.Contains(n)) return;
-            if (!Level.HasTile(n)) return;                           // off-board
-            if (!Level.IsEdgeOpen(cur, n)) return;                   // fixed map wall
-            if (!ignoreDownhill && !IsDownhill(cur, n)) return;      // normal downhill rule
-
-            var td = Level.GetTile(n);
-            if (td == null) return;
-            bool harvested = harvester != null && harvester.IsHarvested(n);
-            if (ResourceRules.BlocksWater(td.resource, harvested)) return;  // stone, or harvested wood
-
-            next.Add(n);
-            if (!_cameFrom.TryGetValue(n, out var from)) _cameFrom[n] = from = new HashSet<HexCoord>();
-            from.Add(cur);                                           // remember where n's water came from
+            foreach (var kv in _solver.cameFrom)
+                _cameFrom[kv.Key] = new HashSet<HexCoord>(kv.Value);
+            return _solver.LastStep;
         }
 
         /// <summary>
-        /// What the item on the edge cur->n does to water leaving cur. An edge that leads
-        /// back to where the water came from is ignored, so a bridge (or tunnel) carries
-        /// water across once and the tile on the far side then flows on normally instead
-        /// of pushing it back.
+        /// The board direction that shows as "right" through the game camera, so
+        /// water that turns goes lower-right on screen first. Board +X without a camera.
         /// </summary>
-        private EdgeFlow FlowAcross(HexCoord cur, HexCoord n)
+        private Vector3 ScreenRight()
         {
-            if (items == null) return EdgeFlow.Default;
-            if (_cameFrom.TryGetValue(cur, out var from) && from.Contains(FlowTarget(cur, n))) return EdgeFlow.Default;
-            return items.GetEdgeFlow(cur, n);
-        }
-
-        /// <summary>Where water forced across cur->n lands: n, or further (a tunnel's far end).</summary>
-        private HexCoord FlowTarget(HexCoord cur, HexCoord n) => items != null ? items.GetFlowTarget(cur, n) : n;
-
-        /// <summary>True if 'to' is further along the flow direction than 'from'.</summary>
-        private bool IsDownhill(HexCoord from, HexCoord to)
-        {
-            Vector3 a = from.ToWorld(HexSize);
-            Vector3 b = to.ToWorld(HexSize);
-            Vector3 dir = flowDirection.sqrMagnitude > 0.0001f ? flowDirection.normalized : Vector3.back;
-            return Vector3.Dot(b - a, dir) > 0.01f * HexSize;
-        }
-
-        private bool AnyCityFlooded()
-        {
-            foreach (var c in _flooded)
-            {
-                var td = Level.GetTile(c);
-                if (td != null && td.role == TileRole.City) return true;
-            }
-            return false;
+            Camera cam = GameCamera.Current;
+            if (cam == null) return Vector3.right;
+            Vector3 r = Root.InverseTransformDirection(cam.transform.right);
+            r.y = 0f;
+            return r.sqrMagnitude > 1e-6f ? r.normalized : Vector3.right;
         }
 
         // =====================================================================
@@ -703,6 +693,10 @@ namespace HexFluid
             _arrival.Clear();
             _cameFrom.Clear();
             _reached.Clear();
+            _solver.Clear();
+            _planned = false;
+            _revealedFill.Clear();
+            _revealedCount.Clear();
             if (_waterRoot) DestroySafe(_waterRoot.gameObject);  // takes the WaterBody with it
             _waterRoot = null;
             _waterBody = null;
@@ -718,7 +712,7 @@ namespace HexFluid
         private void Win()
         {
             Won = true;
-            Debug.Log("WIN — the water reached the goal and no city was flooded.", this);
+            Debug.Log($"WIN — the graveyard got {FlowSolver.Format(GoalFill)}/{GoalNeed} and no house overflowed.", this);
             SetStage(FloodStage.Contained);
             WonEvent?.Invoke();
         }
@@ -730,12 +724,12 @@ namespace HexFluid
             LostBecause = reason;
             if (reason == LoseReason.GoalNotReached)
             {
-                Debug.Log($"LOSE — the water settled without reaching the goal ({GoalsReached}/{GoalCount} goals).", this);
+                Debug.Log($"LOSE — the water settled with too little in the graveyard ({FlowSolver.Format(GoalFill)}/{GoalNeed}).", this);
                 SetStage(FloodStage.GoalMissed);
             }
             else
             {
-                Debug.Log("LOSE — the water reached a city.", this);
+                Debug.Log($"LOSE — the house at {FloodedCity} overflowed ({FlowSolver.Format(FloodedCity.HasValue ? RevealedInflow(FloodedCity.Value) : 0f)} water got in).", this);
                 SetStage(FloodStage.CityFlooded);
             }
             LostEvent?.Invoke();

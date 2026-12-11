@@ -449,6 +449,35 @@ namespace HexFluid
         public GameObject GetTileObject(HexCoord c) =>
             _tileObjects.TryGetValue(c, out var go) ? go : null;
 
+        /// <summary>
+        /// A harvested tile is gone: puts plain ground (the Blank tile model) in its
+        /// place, so the water has a floor to run over and items can stand beside it.
+        /// 'rubble' only changes its name; whether it still blocks is decided by
+        /// ResourceRules. Returns the new tile (null if there's no ground model).
+        /// </summary>
+        public GameObject SpawnGround(HexCoord c, bool rubble)
+        {
+            if (Level == null || !Level.HasTile(c)) return null;
+
+            var ground = new HexTileData(c) { role = TileRole.Blank };
+            GameObject prefab = modelSet != null ? modelSet.GetModel(ground) : null;
+            if (prefab == null) prefab = Level.defaultTileModel;
+            if (prefab == null) return null;
+
+            var old = GetTileObject(c);
+            if (old != null) DestroySafe(old);
+
+            var go = Instantiate(prefab, transform);
+            go.name = $"Tile {c} [{(rubble ? "Rubble" : "Ground")}]";
+            Vector3 target = c.ToWorld(Level.hexSize);
+            go.transform.localPosition = target;
+            _tileObjects[c] = go;
+
+            if (dropIn && Application.isPlaying)
+                go.AddComponent<TileDropAnimator>().Play(target, dropHeight * 0.25f / _fitScale, 0f, fallDuration, dropBounce);
+            return go;
+        }
+
         private static void DestroySafe(Object o)
         {
             if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);

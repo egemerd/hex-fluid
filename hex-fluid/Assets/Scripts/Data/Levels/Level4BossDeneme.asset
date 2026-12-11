@@ -21,6 +21,8 @@ MonoBehaviour:
     role: 1
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 1
@@ -29,6 +31,8 @@ MonoBehaviour:
     role: 0
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 1
@@ -37,6 +41,8 @@ MonoBehaviour:
     role: 0
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 2
@@ -45,6 +51,8 @@ MonoBehaviour:
     role: 0
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 2
@@ -53,6 +61,8 @@ MonoBehaviour:
     role: 3
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 0
@@ -61,6 +71,8 @@ MonoBehaviour:
     role: 3
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 3
@@ -69,14 +81,18 @@ MonoBehaviour:
     role: 4
     resource: 1
     resourceAmount: 1
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 1
       r: -4
     modelIndex: -1
     role: 4
-    resource: 1
-    resourceAmount: 1
+    resource: 2
+    resourceAmount: 3
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 0
@@ -85,6 +101,8 @@ MonoBehaviour:
     role: 4
     resource: 1
     resourceAmount: 1
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 1
@@ -93,6 +111,8 @@ MonoBehaviour:
     role: 2
     resource: 0
     resourceAmount: 0
+    flow: 0
+    leavesRubble: 0
     customTag: 
   - coord:
       q: 0
@@ -101,11 +121,18 @@ MonoBehaviour:
     role: 4
     resource: 1
     resourceAmount: 1
+    flow: 0
+    leavesRubble: 0
     customTag: 
   edges: []
   defaultTileModel: {fileID: 0}
   tileModels: []
   waterStepsPerTurn: 1
+  sourceFlow: 2
+  goalRequired: 4
+  cityOverflow: 1
+  woodAbsorb: 3
+  autoTurn: 1
   maxHarvests: 3
   isBoss: 1
   boss: {fileID: 1006914825055347294, guid: f0af356ac3761fe49bddbba647e35d2f, type: 3}

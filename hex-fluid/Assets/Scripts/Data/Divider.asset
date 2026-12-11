@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8605b1a9065b9b418a0d4df34d41cbf, type: 3}
+  m_Name: Divider
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.SplitterItem
+  displayName: Divider
+  placement: 0
+  recipe:
+  - resource: 1
+    amount: 1
+  - resource: 2
+    amount: 1
+  model: {fileID: 0}
+  color: {r: 0.45, g: 0.6, b: 0.75, a: 1}
+  modelRotation: {x: 0, y: 0, z: 0}
+  modelOffset: {x: 0, y: 0, z: 0}
+  dropModel: {fileID: 0}
+  dropLandSound: {fileID: 0}
+  placeSound: {fileID: 0}

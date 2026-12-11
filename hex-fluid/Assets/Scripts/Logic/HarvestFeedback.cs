@@ -28,6 +28,9 @@ namespace HexFluid
         [Tooltip("What happens to the tile once its shake is over.")]
         public Mode mode = Mode.DestroyTile;
 
+        [Tooltip("Put plain ground (the Blank tile model) where a harvested tile was, so the water visibly runs over it.")]
+        public bool leaveGround = true;
+
         [Header("Hit-stop")]
         [Tooltip("Seconds (real time) the game freezes on a hit. 0 = off.")]
         [Min(0f)] public float hitStopDuration = 0.08f;
@@ -124,7 +127,7 @@ namespace HexFluid
             GameObject tile = TileAt(coord);
             if (tile == null) return;
             TileShake.On(tile, tileShakeDuration, tileShakeStrength);
-            if (mode != Mode.LogOnly) StartCoroutine(RemoveAfterShake(tile));
+            if (mode != Mode.LogOnly) StartCoroutine(RemoveAfterShake(tile, coord));
         }
 
         // ---- Hit-stop ---------------------------------------------------------
@@ -168,12 +171,24 @@ namespace HexFluid
             cameraShake.Shake(cameraShakeDuration, cameraShakeStrength);
         }
 
-        /// <summary>Lets the hit tile finish shaking (real time, so the hit-stop doesn't matter), then hides / destroys it.</summary>
-        private IEnumerator RemoveAfterShake(GameObject tile)
+        /// <summary>
+        /// Lets the hit tile finish shaking (real time, so the hit-stop doesn't matter),
+        /// then hides / destroys it and, if asked, drops plain ground in its place: a
+        /// harvested tile is open ground the water runs over (or rubble that still blocks).
+        /// </summary>
+        private IEnumerator RemoveAfterShake(GameObject tile, HexCoord coord)
         {
             if (tileShakeStrength > 0f && tileShakeDuration > 0f)
                 yield return new WaitForSecondsRealtime(tileShakeDuration);
             if (tile == null) yield break;                       // gone already (level changed)
+
+            var board = harvester != null ? harvester.hexBoard : null;
+            if (leaveGround && board != null && board.GetTileObject(coord) == tile)
+            {
+                var data = board.Level != null ? board.Level.GetTile(coord) : null;
+                if (board.SpawnGround(coord, data != null && data.leavesRubble) != null) yield break;  // replaced it (old one destroyed)
+            }
+
             if (mode == Mode.HideTile) tile.SetActive(false);
             else Destroy(tile);
         }
