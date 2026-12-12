@@ -2698,6 +2698,7 @@ GameObject:
   - component: {fileID: 731516378}
   - component: {fileID: 731516379}
   - component: {fileID: 731516380}
+  - component: {fileID: 731516381}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -3032,6 +3033,28 @@ MonoBehaviour:
     q: 0
     r: 0
   poseHelper: {fileID: 0}
+--- !u!114 &731516381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02c993e3b18cacb4cb873341096dbf96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PlacementPreview
+  placer: {fileID: 0}
+  items: {fileID: 0}
+  tileHover: {fileID: 0}
+  showGhost: 1
+  ghostMaterial: {fileID: 0}
+  validColor: {r: 0.35, g: 1, b: 0.45, a: 0.45}
+  invalidColor: {r: 1, g: 0.25, b: 0.25, a: 0.45}
+  showInvalid: 1
+  ghostLift: 0.01
+  suppressTileLiftWhileBuilding: 1
 --- !u!1 &763400177
 GameObject:
   m_ObjectHideFlags: 0

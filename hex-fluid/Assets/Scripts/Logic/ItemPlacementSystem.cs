@@ -192,15 +192,11 @@ namespace HexFluid
 
             var p = new PlacedItem { def = def, a = a, b = b };
             p.edges.AddRange(_footprint);                        // filled by CanPlace
-            // The model keeps its prefab's own rotation (e.g. a Blender import's -90 X),
-            // turned into the edge's frame, plus the item's fit-to-edge tweak.
-            Quaternion own = def.model != null ? def.model.transform.localRotation : Quaternion.identity;
-            Quaternion fit = Quaternion.Euler(def.modelRotation);
             foreach (var e in p.edges)
             {
-                GetEdgePose(e.from, e.to, out var pos, out var rot);
-                var view = def.model != null ? Instantiate(def.model, _root) : MakeBar(def, _root);
-                view.transform.SetPositionAndRotation(pos + rot * def.modelOffset, rot * fit * own);
+                GetItemPose(def, e.from, e.to, out var pos, out var rot);
+                var view = CreateView(def, _root);
+                view.transform.SetPositionAndRotation(pos, rot);
                 view.name = $"{def.DisplayName} {e.from}-{e.to}";
                 p.views.Add(view);
                 _edgeItems[e.Key] = p;
@@ -261,6 +257,35 @@ namespace HexFluid
             rot = dir.sqrMagnitude > 0.0001f
                 ? BoardT.rotation * Quaternion.LookRotation(dir, Vector3.up)
                 : BoardT.rotation;
+        }
+
+        /// <summary>
+        /// World pose of 'def''s model on the edge from->to, exactly as PlaceEdge puts it.
+        /// The model keeps its prefab's own rotation (e.g. a Blender import's -90 X),
+        /// turned into the edge's frame, plus the item's fit-to-edge tweak.
+        /// </summary>
+        public void GetItemPose(ItemDefinition def, HexCoord from, HexCoord to, out Vector3 pos, out Quaternion rot)
+        {
+            GetEdgePose(from, to, out var edgePos, out var edgeRot);
+            Quaternion own = def.model != null ? def.model.transform.localRotation : Quaternion.identity;
+            pos = edgePos + edgeRot * def.modelOffset;
+            rot = edgeRot * Quaternion.Euler(def.modelRotation) * own;
+        }
+
+        /// <summary>Every edge 'def' would cover if placed on a->b (added to 'into', which is not cleared).</summary>
+        public void GetFootprint(ItemDefinition def, HexCoord a, HexCoord b, List<EdgePair> into)
+        {
+            if (def != null) def.GetFootprint(a, b, into);
+        }
+
+        /// <summary>A new model for 'def' under 'parent' (its prefab, or a placeholder bar). Pose not set.</summary>
+        public GameObject CreateView(ItemDefinition def, Transform parent) =>
+            def.model != null ? Instantiate(def.model, parent) : MakeBar(def, parent);
+
+        /// <summary>The transform placed item models live under (follows the board).</summary>
+        public Transform ViewRoot
+        {
+            get { EnsureRoot(); return _root; }
         }
 
         private GameObject MakeBar(ItemDefinition def, Transform parent)

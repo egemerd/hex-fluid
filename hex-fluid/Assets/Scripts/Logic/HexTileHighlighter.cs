@@ -62,6 +62,23 @@ namespace HexFluid
         /// <summary>Fires when the hovered tile changes (including to/from "no tile").</summary>
         public event Action<bool, HexCoord> HoverChanged;
 
+        // Anything that wants the lift off for now (e.g. PlacementPreview while building).
+        // Hover tracking (HasHover / HoveredTile / HoverChanged) keeps working; only the lift stops.
+        private readonly HashSet<object> _liftBlockers = new HashSet<object>();
+
+        /// <summary>True while someone has asked for the hover lift to be off.</summary>
+        public bool LiftSuppressed => _liftBlockers.Count > 0;
+
+        /// <summary>
+        /// Turns the hover lift off (or back on) on behalf of 'owner'. Several owners can
+        /// ask at once; the lift returns when none are left. A lifted tile eases back down.
+        /// </summary>
+        public void SetLiftSuppressed(object owner, bool suppressed)
+        {
+            if (owner == null) return;
+            if (suppressed) _liftBlockers.Add(owner); else _liftBlockers.Remove(owner);
+        }
+
         private Transform _boardT;
         private bool _hadHover;
         private HexCoord _lastTile;
@@ -176,7 +193,7 @@ namespace HexFluid
             HasHover = hover;
             HoveredTile = tile;
 
-            UpdateLift(hover, tile);
+            UpdateLift(hover && !LiftSuppressed, tile);
 
             if (hover != _hadHover || (hover && tile != _lastTile))
             {

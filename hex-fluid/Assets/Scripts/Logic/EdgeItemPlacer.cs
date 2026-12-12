@@ -101,13 +101,25 @@ namespace HexFluid
             else if (RightPressed()) TryPickUpUnderMouse();
         }
 
+        /// <summary>
+        /// Where a click right now would try to put the armed item: the same edge (and
+        /// direction, for a tunnel) TryPlaceUnderMouse uses. False when nothing is armed,
+        /// none is left in stock, placing is off, or the mouse isn't near an edge.
+        /// Doesn't say whether the edge is free: ask items.CanPlace / IsForbidden.
+        /// </summary>
+        public bool TryGetTargetUnderMouse(out ItemDefinition def, out HexCoord a, out HexCoord b)
+        {
+            def = Selected; a = default; b = default;
+            if (!placementEnabled || def == null || Level == null || items == null || cam == null) return false;
+            if (crafting == null || crafting.Owned(def) <= 0) return false;   // nothing made to place
+            if (!PickEdge(out a, out b)) return false;
+            if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
+            return true;
+        }
+
         private void TryPlaceUnderMouse()
         {
-            var def = Selected;
-            if (def == null) return;
-            if (crafting == null || crafting.Owned(def) <= 0) return;   // nothing made to place
-            if (!PickEdge(out var a, out var b)) return;
-            if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
+            if (!TryGetTargetUnderMouse(out var def, out var a, out var b)) return;
             if (items.IsForbidden(def, a, b)) { Deny(a, b); return; }
             if (!items.CanPlace(def, a, b)) return;          // an edge it needs is taken / off the board
 
