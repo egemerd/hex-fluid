@@ -60,6 +60,13 @@ namespace HexFluid
         GoalMissed,     // settled without ever reaching the goal: LOSE
     }
 
+    /// <summary>The water's look. Both play the same flood; only the shader differs.</summary>
+    public enum WaterStyle
+    {
+        Classic,        // FlowingWater.shader: the original look
+        Sandcastle,     // SandcastleWater.shader: calm stylised water, foam on the hex walls
+    }
+
     /// <summary>Why a level was lost.</summary>
     public enum LoseReason
     {
@@ -109,8 +116,22 @@ namespace HexFluid
         [Tooltip("Sink flooded tiles and show flowing water on them.")]
         public bool floodVisuals = true;
 
-        [Tooltip("Flowing water material. Empty = Resources/FlowingWater.")]
+        [Tooltip("Which water look to use. Classic = FlowingWater (the original). Sandcastle = SandcastleWater " +
+                 "(gentle Gerstner waves, foam on the hex walls, debi-driven). Can be switched while playing.")]
+        public WaterStyle waterStyle = WaterStyle.Classic;
+
+        [Tooltip("Classic flowing water material. Empty = Resources/FlowingWater.")]
         public Material flowMaterial;
+
+        [Tooltip("Sandcastle water material. Empty = Resources/SandcastleWater.")]
+        public Material sandcastleMaterial;
+
+        [Tooltip("Sandcastle only: water mesh vertices per hex (its Gerstner waves need a finer mesh than Classic's 8).")]
+        [Range(4f, 24f)] public float sandcastleVertsPerHex = 12f;
+
+        [Tooltip("Sandcastle only: the wave simulation that moves the water (waves run into the hex walls and bounce back). " +
+                 "Tweakable while playing.")]
+        public SurfaceSimSettings sandcastleSurface = new SurfaceSimSettings();
 
         [Tooltip("How far a flooded tile sinks (board units). More = deeper, bluer water over it.")]
         public float sinkDepth = 0.22f;
@@ -584,13 +605,54 @@ namespace HexFluid
             }
             if (float.IsNaN(level)) return;
 
+            _bodyFlows = flows;
+            _bodyLevel = level;
+            BuildWaterBody(mat);
+        }
+
+        // What the current WaterBody was built from, so it can be rebuilt in another style.
+        private List<WaterBody.TileFlow> _bodyFlows;
+        private float _bodyLevel;
+        private WaterStyle _bodyStyle;
+
+        /// <summary>The one water surface over the planned flood, in the current style.</summary>
+        private void BuildWaterBody(Material mat)
+        {
             var go = new GameObject("WaterBody");
             go.transform.SetParent(_waterRoot, false);
-            go.transform.localPosition = new Vector3(0f, level, 0f);   // one level everywhere
+            go.transform.localPosition = new Vector3(0f, _bodyLevel, 0f);   // one level everywhere
             _waterBody = go.AddComponent<WaterBody>();
             var boardTiles = new HashSet<HexCoord>();               // banks only where water meets dry tiles, not the board's outside
             foreach (var t in Level.tiles) boardTiles.Add(t.coord);
-            _waterBody.Build(mat, HexSize, flows, boardTiles);
+
+            _bodyStyle = waterStyle;
+            if (UsingSandcastle(mat))
+                _waterBody.Build(mat, HexSize, _bodyFlows, boardTiles, vertsPerHex: sandcastleVertsPerHex,
+                                 edgeBlocked: EdgeBlocked, surfaceSim: sandcastleSurface);
+            else
+                _waterBody.Build(mat, HexSize, _bodyFlows, boardTiles);
+        }
+
+        private bool UsingSandcastle(Material mat) =>
+            waterStyle == WaterStyle.Sandcastle && mat != null && mat != flowMaterial;
+
+        /// <summary>True if water can't cross the edge a-b: a map wall / barricade, or an item that blocks it.</summary>
+        private bool EdgeBlocked(HexCoord a, HexCoord b)
+        {
+            if (!Level.IsEdgeOpen(a, b)) return true;
+            if (items == null) return false;
+            return items.GetEdgeFlow(a, b) == EdgeFlow.Block || items.GetEdgeFlow(b, a) == EdgeFlow.Block;
+        }
+
+        /// <summary>The style was switched in the Inspector while playing: rebuild the surface in the new one.</summary>
+        private void Update()
+        {
+            if (_waterBody == null || _bodyFlows == null || _bodyStyle == waterStyle) return;
+            Material mat = FlowMaterial();
+            if (mat == null) return;
+            DestroySafe(_waterBody.gameObject);
+            _waterBody = null;
+            BuildWaterBody(mat);
         }
 
         /// <summary>
@@ -655,6 +717,13 @@ namespace HexFluid
 
         private Material FlowMaterial()
         {
+            if (waterStyle == WaterStyle.Sandcastle)
+            {
+                if (sandcastleMaterial == null) sandcastleMaterial = Resources.Load<Material>("SandcastleWater");
+                if (sandcastleMaterial != null) return sandcastleMaterial;
+                Debug.LogWarning("WaterSimulation: no Sandcastle water material (assign 'sandcastleMaterial' or keep Resources/SandcastleWater.mat). Using Classic.", this);
+            }
+
             if (flowMaterial == null) flowMaterial = Resources.Load<Material>("FlowingWater");
             if (flowMaterial == null && floodVisuals)
             {
@@ -710,6 +779,7 @@ namespace HexFluid
             if (_waterRoot) DestroySafe(_waterRoot.gameObject);  // takes the WaterBody with it
             _waterRoot = null;
             _waterBody = null;
+            _bodyFlows = null;
         }
 
         private void SetStage(FloodStage stage)

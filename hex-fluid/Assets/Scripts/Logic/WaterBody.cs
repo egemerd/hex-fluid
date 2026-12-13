@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -48,8 +49,14 @@ namespace HexFluid
         /// tile on the board: the water gets bank foam only where it meets one of those
         /// that stays dry, not along the board's outside.
         /// </summary>
+        ///
+        /// edgeBlocked (optional, used by SandcastleWater.shader): true if water can't
+        /// cross the edge between two tiles (barricade, map wall). When given, a small
+        /// per-hex texture (_HexData) is baked too: which edges of each wet tile are walls,
+        /// the tile's debi and when the water reaches it. FlowingWater.shader ignores it.
         public void Build(Material material, float hexSize, IList<TileFlow> tiles, ICollection<HexCoord> boardTiles,
-                          float texelsPerHex = 14f, float vertsPerHex = 8f)
+                          float texelsPerHex = 14f, float vertsPerHex = 8f, Func<HexCoord, HexCoord, bool> edgeBlocked = null,
+                          SurfaceSimSettings surfaceSim = null)
         {
             var byCoord = new Dictionary<HexCoord, TileFlow>();
             foreach (var t in tiles) byCoord[t.coord] = t;
@@ -162,7 +169,172 @@ namespace HexFluid
             mpb.SetTexture(FloodMapId, _map);
             mpb.SetTexture(BankMapId, _bankMap);
             mpb.SetVector(FloodRectId, new Vector4(min.x, min.y, 1f / size.x, 1f / size.y));
+            Dictionary<HexCoord, int> masks = null;
+            Dictionary<HexCoord, float> debi = null;
+            if (edgeBlocked != null) BakeHexData(mpb, hexSize, tiles, byCoord, edgeBlocked, out masks, out debi);
             r.SetPropertyBlock(mpb);
+            _renderer = r;
+
+            if (surfaceSim != null && masks != null)
+                BuildSurfaceSim(surfaceSim, material, hexSize, min, size, tiles, byCoord, masks, debi);
+        }
+
+        /// <summary>
+        /// Sets up the wave simulation (WaterSurfaceSim) over the same area: a cell is water
+        /// if it's in a wet hex and at least the shader's wall gap (_WallInset) away from
+        /// that hex's walls; it becomes water when the flood front reaches it.
+        /// </summary>
+        private void BuildSurfaceSim(SurfaceSimSettings settings, Material material, float hexSize, Vector2 min, Vector2 size,
+                                     IList<TileFlow> tiles, Dictionary<HexCoord, TileFlow> byCoord,
+                                     Dictionary<HexCoord, int> masks, Dictionary<HexCoord, float> debi)
+        {
+            float cell = hexSize / Mathf.Max(2, settings.cellsPerHex);
+            cell = Mathf.Max(cell, size.x / 256f, size.y / 256f);      // cap the grid at 256 x 256
+            int nx = Mathf.Max(4, Mathf.CeilToInt(size.x / cell));
+            int ny = Mathf.Max(4, Mathf.CeilToInt(size.y / cell));
+
+            float inset = (material != null && material.HasProperty("_WallInset") ? material.GetFloat("_WallInset") : 0.07f) * hexSize;
+            float apothem = hexSize * 0.8660254f;
+            float flowRadius = hexSize * 1.6f;
+
+            int n = nx * ny;
+            var openTime = new float[n];
+            var flow = new Vector2[n];
+            var cellDebi = new float[n];
+            for (int y = 0; y < ny; y++)
+            for (int x = 0; x < nx; x++)
+            {
+                int i = y * nx + x;
+                Vector2 p = min + new Vector2((x + 0.5f) * cell, (y + 0.5f) * cell);
+                var c = HexCoord.FromWorld(new Vector3(p.x, 0f, p.y), hexSize);
+                openTime[i] = float.PositiveInfinity;
+                if (!byCoord.TryGetValue(c, out var tile) || !masks.TryGetValue(c, out int mask)) continue;
+
+                Vector2 local = p - Center(c, hexSize);
+                bool tooClose = false;
+                for (int d = 0; d < 6 && !tooClose; d++)
+                {
+                    if ((mask & (1 << d)) == 0) continue;
+                    Vector2 nrm = Center(c.Neighbor(d), hexSize) - Center(c, hexSize);
+                    float dist = apothem - Vector2.Dot(local, nrm.normalized);
+                    if (dist < inset) tooClose = true;
+                }
+                if (tooClose) continue;
+
+                openTime[i] = ArrivalAt(p, tile, byCoord, hexSize);
+                flow[i] = BlendedFlow(p, tile, tiles, hexSize, flowRadius);
+                cellDebi[i] = debi.TryGetValue(c, out var k) ? k : 1f;
+            }
+
+            gameObject.AddComponent<WaterSurfaceSim>().Init(settings, _renderer, hexSize, min, nx, ny, cell, openTime, flow, cellDebi);
+        }
+
+        // ---- Per-hex data for SandcastleWater.shader ----------------------------------
+
+        private static readonly int HexDataId = Shader.PropertyToID("_HexData");
+        private static readonly int HexRectId = Shader.PropertyToID("_HexRect");
+        private static readonly int HexSizeId = Shader.PropertyToID("_HexSize");
+        private static readonly int FlowRateId = Shader.PropertyToID("_FlowRate");
+        private static readonly int FlowDirectionId = Shader.PropertyToID("_FlowDirection");
+
+        private Texture2D _hexData;
+        private MeshRenderer _renderer;
+
+        /// <summary>
+        /// One texel per hex around the flood (point-sampled by the shader):
+        ///   R = _EdgeMask: bit d set = edge d (HexCoord direction) is a wall for good:
+        ///       a barricade / map wall on it, or the neighbour never gets water / isn't there
+        ///   G = debi: sources 1; a tile shares its debi evenly between the tiles it feeds,
+        ///       and a tile fed from several adds them up (split = weaker, merge = stronger)
+        ///   B = the step the water reaches it (sources -1, dry 1e4), so an edge to a tile
+        ///       that is still dry foams until the front gets there
+        ///   A = 1 if the tile gets water
+        /// </summary>
+        private void BakeHexData(MaterialPropertyBlock mpb, float hexSize, IList<TileFlow> tiles,
+                                 Dictionary<HexCoord, TileFlow> byCoord, Func<HexCoord, HexCoord, bool> edgeBlocked,
+                                 out Dictionary<HexCoord, int> masks, out Dictionary<HexCoord, float> debi)
+        {
+            masks = new Dictionary<HexCoord, int>();
+            int qMin = int.MaxValue, rMin = int.MaxValue, qMax = int.MinValue, rMax = int.MinValue;
+            foreach (var t in tiles)
+            {
+                qMin = Mathf.Min(qMin, t.coord.q); qMax = Mathf.Max(qMax, t.coord.q);
+                rMin = Mathf.Min(rMin, t.coord.r); rMax = Mathf.Max(rMax, t.coord.r);
+            }
+            qMin--; rMin--; qMax++; rMax++;                           // a ring of dry hexes around it
+            int w = qMax - qMin + 1, h = rMax - rMin + 1;
+
+            debi = ComputeDebi(tiles);
+            var pixels = new Color[w * h];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color(63f, 0f, 1e4f, 0f);
+
+            foreach (var t in tiles)
+            {
+                int mask = 0;
+                for (int d = 0; d < 6; d++)
+                {
+                    var n = t.coord.Neighbor(d);
+                    if (!byCoord.ContainsKey(n) || edgeBlocked(t.coord, n)) mask |= 1 << d;
+                }
+                masks[t.coord] = mask;
+                bool source = t.parents == null || t.parents.Length == 0;
+                pixels[(t.coord.r - rMin) * w + (t.coord.q - qMin)] =
+                    new Color(mask, debi.TryGetValue(t.coord, out var k) ? k : 1f, source ? SourceArrival : t.arrival, 1f);
+            }
+
+            _hexData = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true)
+            {
+                name = "HexData",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            _hexData.SetPixels(pixels);
+            _hexData.Apply(false, true);
+
+            mpb.SetTexture(HexDataId, _hexData);
+            mpb.SetVector(HexRectId, new Vector4(qMin, rMin, w, h));
+            mpb.SetFloat(HexSizeId, hexSize);
+        }
+
+        /// <summary>Debi per tile, worked down the flood in arrival order (parents always come first).</summary>
+        private static Dictionary<HexCoord, float> ComputeDebi(IList<TileFlow> tiles)
+        {
+            var feeds = new Dictionary<HexCoord, int>();               // how many tiles each one feeds
+            foreach (var t in tiles)
+                if (t.parents != null)
+                    foreach (var p in t.parents) feeds[p] = (feeds.TryGetValue(p, out var n) ? n : 0) + 1;
+
+            var order = new List<TileFlow>(tiles);
+            order.Sort((a, b) => a.arrival.CompareTo(b.arrival));
+
+            var debi = new Dictionary<HexCoord, float>();
+            foreach (var t in order)
+            {
+                if (t.parents == null || t.parents.Length == 0) { debi[t.coord] = 1f; continue; }
+                float sum = 0f;
+                foreach (var p in t.parents)
+                    if (debi.TryGetValue(p, out var pd)) sum += pd / Mathf.Max(1, feeds.TryGetValue(p, out var f) ? f : 1);
+                debi[t.coord] = sum;
+            }
+            return debi;
+        }
+
+        /// <summary>
+        /// Overrides the material's _FlowRate (0..1) on this water only, e.g. to calm it
+        /// down or stir it up from gameplay. SandcastleWater.shader only.
+        /// </summary>
+        public void SetFlowRate(float rate) => SetProperty(b => b.SetFloat(FlowRateId, Mathf.Clamp01(rate)));
+
+        /// <summary>Overrides the material's _FlowDirection (world XZ) on this water only. SandcastleWater.shader only.</summary>
+        public void SetFlowDirection(Vector2 worldXZ) => SetProperty(b => b.SetVector(FlowDirectionId, new Vector4(worldXZ.x, worldXZ.y, 0f, 0f)));
+
+        private void SetProperty(Action<MaterialPropertyBlock> set)
+        {
+            if (_renderer == null) return;
+            var mpb = new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(mpb);                          // keep the baked maps
+            set(mpb);
+            _renderer.SetPropertyBlock(mpb);
         }
 
         private void OnDestroy()
@@ -170,6 +342,7 @@ namespace HexFluid
             if (_mesh != null) Destroy(_mesh);
             if (_map != null) Destroy(_map);
             if (_bankMap != null) Destroy(_bankMap);
+            if (_hexData != null) Destroy(_hexData);
         }
 
         private static Vector2 Center(HexCoord c, float hexSize)

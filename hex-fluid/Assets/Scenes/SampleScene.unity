@@ -2790,6 +2790,7 @@ GameObject:
   - component: {fileID: 731516379}
   - component: {fileID: 731516380}
   - component: {fileID: 731516381}
+  - component: {fileID: 731516382}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -2931,7 +2932,22 @@ MonoBehaviour:
   waterColor: {r: 0.2, g: 0.5, b: 1, a: 1}
   planeSizeFactor: 1.8
   floodVisuals: 1
+  waterStyle: 0
   flowMaterial: {fileID: 0}
+  sandcastleMaterial: {fileID: 0}
+  sandcastleVertsPerHex: 12
+  sandcastleSurface:
+    cellsPerHex: 11
+    waveSpeed: 1.8
+    damping: 0.6
+    dropsPerTilePerSecond: 0.6
+    dropHeight: 0.03
+    dropRadius: 0.26
+    sloshForce: 0.16
+    sloshPeriod: 1.8
+    sloshWavelength: 1.1
+    frontSurge: 0.035
+    maxHeight: 0.16
   sinkDepth: 0.15
   sinkDuration: 0.6
   autoSurfaceHeight: 1
@@ -3142,11 +3158,33 @@ MonoBehaviour:
   tileHover: {fileID: 0}
   showGhost: 1
   ghostMaterial: {fileID: 0}
-  validColor: {r: 0.35, g: 1, b: 0.45, a: 0.45}
+  validColor: {r: 0.25355998, g: 0.6981132, b: 0.32318875, a: 0.45}
   invalidColor: {r: 1, g: 0.25, b: 0.25, a: 0.45}
   showInvalid: 1
   ghostLift: 0.01
   suppressTileLiftWhileBuilding: 1
+--- !u!114 &731516382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb4f40875a38ec3459f0d5628023c684, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.WaterInteraction
+  clickToSplash: 1
+  splashRadius: 0.22
+  splashStrength: 0.25
+  hoverWake: 1
+  wakeRadius: 0.13
+  wakeDepth: 0.035
+  itemSplash: 1
+  itemSplashStrength: 0.15
+  splashPrefab: {fileID: 1964095172947577945, guid: 3822f4a8365813a42be20fbf342d1d81, type: 3}
+  splashSound: {fileID: 0}
 --- !u!1 &763400177
 GameObject:
   m_ObjectHideFlags: 0
