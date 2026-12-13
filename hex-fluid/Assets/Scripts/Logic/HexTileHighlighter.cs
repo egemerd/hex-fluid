@@ -104,13 +104,16 @@ namespace HexFluid
 
         private void OnEnable()
         {
-            if (hexBoard != null) hexBoard.LevelLoaded += OnLevelLoaded;
+            if (hexBoard != null) { hexBoard.LevelLoaded += OnLevelLoaded; hexBoard.TilesPermuted += OnTilesPermuted; }
             RebuildTileMap();
         }
 
+        /// <summary>Tiles were moved round (e.g. by a boss): map them at their new spots.</summary>
+        private void OnTilesPermuted(IReadOnlyList<HexCoord> from, IReadOnlyList<HexCoord> to) => RebuildTileMap();
+
         private void OnDisable()
         {
-            if (hexBoard != null) hexBoard.LevelLoaded -= OnLevelLoaded;
+            if (hexBoard != null) { hexBoard.LevelLoaded -= OnLevelLoaded; hexBoard.TilesPermuted -= OnTilesPermuted; }
             RestoreLifted();
         }
 

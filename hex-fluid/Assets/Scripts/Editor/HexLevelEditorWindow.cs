@@ -31,6 +31,7 @@ namespace HexFluid.EditorTools
             SetModel,
             Barricade,
             Tutorial,
+            BossTiles,
         }
 
         private PaintMode mode = PaintMode.AddRemoveTile;
@@ -132,7 +133,7 @@ namespace HexFluid.EditorTools
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             mode = (PaintMode)GUILayout.Toolbar((int)mode, new[]
             {
-                "Tile", "Role", "Resource", "Model", "Barricade", "Tutorial"
+                "Tile", "Role", "Resource", "Model", "Barricade", "Tutorial", "Boss"
             });
 
             switch (mode)
@@ -157,6 +158,9 @@ namespace HexFluid.EditorTools
                     break;
                 case PaintMode.Tutorial:
                     DrawTutorialControls();
+                    break;
+                case PaintMode.BossTiles:
+                    DrawBossTileControls();
                     break;
             }
 
@@ -222,6 +226,7 @@ namespace HexFluid.EditorTools
             }
 
             if (mode == PaintMode.Tutorial) DrawTutorialOverlay();
+            if (mode == PaintMode.BossTiles || (level.bossTiles != null && level.bossTiles.Count > 0 && level.isBoss)) DrawBossTileOverlay();
 
             Handles.EndGUI();
         }
@@ -452,6 +457,107 @@ namespace HexFluid.EditorTools
             return false;
         }
 
+        // ---------------------------------------------------------------
+        // Boss tab: the tiles the boss works on, picked in order (the Jester
+        // swaps them round: the 1st goes to the last one's spot, the 2nd to
+        // the 1st's...).
+        // ---------------------------------------------------------------
+
+        /// <summary>Ring colours: the level's Jester's own, else the built-in set.</summary>
+        private Color BossTileColor(int i)
+        {
+            var jester = level.boss as JesterBoss;
+            if (jester != null && jester.tileColors != null && jester.tileColors.Count > 0)
+                return jester.tileColors[i % jester.tileColors.Count];
+            return JesterBoss.DefaultTileColors[i % JesterBoss.DefaultTileColors.Length];
+        }
+
+        private int BossStartShift() => level.boss is JesterBoss j ? j.startShift : 1;
+
+        private void DrawBossTileControls()
+        {
+            var list = level.bossTiles;
+            EditorGUILayout.LabelField("Click tiles in the order you want them. Click a picked tile again to take it out.", EditorStyles.wordWrappedLabel);
+            EditorGUILayout.LabelField("Inner ring = the tile's colour. Outer ring = the colour of the spot it moves to (with no moves made yet; every move turns it one more place).", EditorStyles.wordWrappedMiniLabel);
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField($"Picked: {list.Count}", GUILayout.Width(80));
+            for (int i = 0; i < list.Count; i++)
+            {
+                var old = GUI.backgroundColor;
+                GUI.backgroundColor = BossTileColor(i);
+                GUILayout.Label($"{i + 1}: {list[i].q},{list[i].r}", EditorStyles.miniButton, GUILayout.Width(62));
+                GUI.backgroundColor = old;
+            }
+            GUILayout.FlexibleSpace();
+            if (list.Count > 0 && GUILayout.Button("Clear", GUILayout.Width(50)))
+            {
+                Undo.RecordObject(level, "Clear Boss Tiles");
+                list.Clear();
+                EditorUtility.SetDirty(level);
+            }
+            EditorGUILayout.EndHorizontal();
+
+            if (!level.isBoss) EditorGUILayout.HelpBox("Tick 'Boss level' above: these tiles only do something on a boss level.", MessageType.Info);
+            else if (!(level.boss is JesterBoss)) EditorGUILayout.HelpBox("This level's boss isn't the Jester: it may not use these tiles.", MessageType.Info);
+            if (list.Count == 1) EditorGUILayout.HelpBox("Pick at least 2 tiles to have something to swap.", MessageType.Warning);
+        }
+
+        private void ApplyBossTileClick(HexCoord c)
+        {
+            if (!level.HasTile(c)) { ShowNotification(new GUIContent("No tile there.")); return; }
+            Undo.RecordObject(level, "Pick Boss Tile");
+            if (!level.bossTiles.Remove(c)) level.bossTiles.Add(c);
+            EditorUtility.SetDirty(level);
+        }
+
+        /// <summary>Each Boss Tile: its own colour inside, where it goes outside, its number, and an arrow to its destination.</summary>
+        private void DrawBossTileOverlay()
+        {
+            var list = level.bossTiles;
+            int n = list.Count;
+            if (n == 0) return;
+            int shift = BossStartShift();
+            bool full = mode == PaintMode.BossTiles;
+
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p = HexToScreen(list[i]);
+                if (!_canvasRect.Contains(p)) continue;
+                int dest = (((i - shift) % n) + n) % n;
+                DrawHexOutline(p, cellSize * 0.98f, BossTileColor(dest), full ? 5f : 3f);   // outer: where it goes
+                DrawHexOutline(p, cellSize * 0.80f, BossTileColor(i), full ? 5f : 3f);      // inner: its own
+
+                var st = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = full ? 14 : 11 };
+                st.normal.textColor = Color.black;
+                GUI.Label(new Rect(p.x - 12, p.y - 26, 24, 18), (i + 1).ToString(), st);
+
+                if (full && n > 1 && dest != i)
+                {
+                    Vector2 q = HexToScreen(list[dest]);
+                    Vector2 dir = (q - p).normalized;
+                    Vector2 a = p + dir * cellSize * 0.45f, b = q - dir * cellSize * 0.45f;
+                    Handles.color = BossTileColor(i);
+                    Handles.DrawAAPolyLine(3f, a, b);
+                    Vector2 side = new Vector2(-dir.y, dir.x) * 5f;
+                    Handles.DrawAAConvexPolygon(b, b - dir * 10f + side, b - dir * 10f - side);
+                }
+            }
+        }
+
+        private void DrawHexOutline(Vector2 center, float radius, Color color, float width)
+        {
+            var pts = new Vector3[7];
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = Mathf.Deg2Rad * (60 * i);
+                pts[i] = new Vector3(center.x + radius * Mathf.Cos(ang), center.y + radius * Mathf.Sin(ang), 0f);
+            }
+            pts[6] = pts[0];
+            Handles.color = color;
+            Handles.DrawAAPolyLine(width, pts);
+        }
+
         private bool HasResource(ResourceType type)
         {
             if (type == ResourceType.None || level.tiles == null) return false;
@@ -632,6 +738,7 @@ namespace HexFluid.EditorTools
             {
                 if (mode == PaintMode.Barricade) ApplyEdgeClick(e.mousePosition);
                 else if (mode == PaintMode.Tutorial) ApplyTutorialClick(ScreenToHex(e.mousePosition));
+                else if (mode == PaintMode.BossTiles) ApplyBossTileClick(ScreenToHex(e.mousePosition));
                 else ApplyTileClick(ScreenToHex(e.mousePosition));
                 e.Use();
                 Repaint();

@@ -508,6 +508,48 @@ namespace HexFluid
             return true;
         }
 
+        /// <summary>Fires after PermuteTiles moved tiles round (spots, where each one's tile went).</summary>
+        public event System.Action<IReadOnlyList<HexCoord>, IReadOnlyList<HexCoord>> TilesPermuted;
+
+        /// <summary>
+        /// Moves the tiles on 'from' all at once: the tile on from[i] goes to to[i]. 'to'
+        /// must be the same spots as 'from' in another order (e.g. a boss swapping tiles
+        /// round). A spot without a tile just passes its emptiness on. Only the runtime
+        /// copy of the level changes; walls and items stay on their edges. Each tile keeps
+        /// everything it is (role, resource, model) and its object moves with it.
+        /// </summary>
+        public bool PermuteTiles(IReadOnlyList<HexCoord> from, IReadOnlyList<HexCoord> to)
+        {
+            if (Level == null || from == null || to == null || from.Count != to.Count) return false;
+            var a = new HashSet<HexCoord>(from);
+            if (a.Count != from.Count || !a.SetEquals(to)) return false;     // must be the same spots, each once
+
+            int n = from.Count;
+            var data = new HexTileData[n];
+            var objs = new GameObject[n];
+            for (int i = 0; i < n; i++)
+            {
+                data[i] = Level.GetTile(from[i]);
+                objs[i] = _tileObjects.TryGetValue(from[i], out var go) ? go : null;
+            }
+            foreach (var c in from) _tileObjects.Remove(c);
+
+            for (int i = 0; i < n; i++)
+            {
+                if (data[i] != null) data[i].coord = to[i];
+                if (objs[i] == null) continue;
+                _tileObjects[to[i]] = objs[i];
+                objs[i].name = $"Tile {to[i]} [{(data[i] != null ? data[i].role : TileRole.Blank)}]";
+                Vector3 p = to[i].ToWorld(Level.hexSize);
+                p.y = objs[i].transform.localPosition.y;
+                objs[i].transform.localPosition = p;
+            }
+            Level.BuildLookups();
+
+            TilesPermuted?.Invoke(from, to);
+            return true;
+        }
+
         private static void DestroySafe(Object o)
         {
             if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);

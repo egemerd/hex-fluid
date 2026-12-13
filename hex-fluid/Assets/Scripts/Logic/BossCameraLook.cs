@@ -50,10 +50,13 @@ namespace HexFluid
         [Min(0f)] public float holdAfterReturn = 0.15f;
 
         [Header("Aim")]
-        [Tooltip("What the camera looks at. Empty = the middle of the boss's model.")]
+        [Tooltip("What the camera looks at. Empty = the boss's BossStage Look Point (if the scene has one), else the middle of the boss's model.")]
         public Transform lookTarget;
 
-        [Tooltip("Moves the aim point (world units), e.g. up towards the boss's face.")]
+        [Tooltip("Use the BossStage's Look Field Of View while on the boss (when it has one), so the camera frames him the same way the intro does.")]
+        public bool useStageFieldOfView = true;
+
+        [Tooltip("Moves the aim point (world units), e.g. up towards the boss's face. Only when the camera looks at the middle of the model (no Look Target and no BossStage Look Point).")]
         public Vector3 aimOffset = Vector3.zero;
 
         [Header("Turn feel")]
@@ -100,6 +103,7 @@ namespace HexFluid
 
         private Camera _cam;
         private Quaternion _home;        // the board view the camera returns to
+        private float _homeFov;
         private bool _homeSaved;
         private WaterSimulation _water;
         private bool _pausing;
@@ -132,14 +136,17 @@ namespace HexFluid
             // Freeze the flood and the player, remember the board view.
             Transform cam = _cam.transform;
             _home = cam.rotation;
+            _homeFov = _cam.fieldOfView;
             _homeSaved = true;
             if (_water != null) { _water.Pause(this); _pausing = true; }
             if (blockInput) { InputBlocker.Block(this); _blocking = true; }
 
             // Whip to the boss.
-            Quaternion onBoss = AimAt(boss, cam.position);
+            var stage = boss.Level != null ? BossStage.For(boss.Level.boss) : null;
+            Quaternion onBoss = AimAt(boss, stage, cam.position);
+            float bossFov = useStageFieldOfView && stage != null && stage.lookFieldOfView > 0f ? stage.lookFieldOfView : _homeFov;
             Sfx.Play(turnSound);
-            yield return Turn(cam, _home, onBoss, turnToBossDuration, turnToBossCurve);
+            yield return Turn(_cam, _home, onBoss, turnToBossDuration, turnToBossCurve, _homeFov, bossFov);
             Sfx.Play(impactSound);
 
             // Hold on the boss (kick, then steady) while its effect plays.
@@ -160,7 +167,7 @@ namespace HexFluid
 
             // Whip back to the board.
             Sfx.Play(returnSound);
-            yield return Turn(cam, onBoss, _home, turnBackDuration, turnBackCurve);
+            yield return Turn(_cam, onBoss, _home, turnBackDuration, turnBackCurve, bossFov, _homeFov);
 
             // Land: small kick, then let the water go.
             float landKick = impactShake * returnShakeScale;
@@ -188,7 +195,7 @@ namespace HexFluid
 
         private void Finish()
         {
-            if (_homeSaved && _cam != null) _cam.transform.rotation = _home;
+            if (_homeSaved && _cam != null) { _cam.transform.rotation = _home; _cam.fieldOfView = _homeFov; }
             _homeSaved = false;
             ReleaseFlood();
             if (_blocking) { InputBlocker.Unblock(this); _blocking = false; }
@@ -203,9 +210,11 @@ namespace HexFluid
         }
 
         /// <summary>The rotation that looks at the boss from 'from', with the dutch tilt.</summary>
-        private Quaternion AimAt(BossBehaviour boss, Vector3 from)
+        private Quaternion AimAt(BossBehaviour boss, BossStage stage, Vector3 from)
         {
-            Vector3 target = (lookTarget != null ? lookTarget.position : ModelCenter(boss)) + aimOffset;
+            Vector3 target = lookTarget != null ? lookTarget.position
+                           : stage != null && stage.lookPoint != null ? stage.lookPoint.position
+                           : ModelCenter(boss) + aimOffset;                  // the offset only nudges the model-centre fallback
             Vector3 dir = target - from;
             if (dir.sqrMagnitude < 1e-6f) return _home;
             return Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, 0f, tiltOnBoss);
@@ -221,18 +230,21 @@ namespace HexFluid
             return b.center;
         }
 
-        /// <summary>Turns the camera from 'a' to 'b' along 'curve' (unclamped, so it can overshoot).</summary>
-        private static IEnumerator Turn(Transform cam, Quaternion a, Quaternion b, float duration, AnimationCurve curve)
+        /// <summary>Turns the camera from 'a' to 'b' along 'curve' (unclamped, so it can overshoot), and its field of view from fovA to fovB.</summary>
+        private static IEnumerator Turn(Camera camera, Quaternion a, Quaternion b, float duration, AnimationCurve curve, float fovA, float fovB)
         {
+            Transform cam = camera.transform;
             float t = 0f;
             while (t < duration)
             {
                 float k = curve != null && curve.length > 0 ? curve.Evaluate(t / duration) : t / duration;
                 cam.rotation = Quaternion.SlerpUnclamped(a, b, k);
+                camera.fieldOfView = Mathf.Lerp(fovA, fovB, Mathf.SmoothStep(0f, 1f, t / duration));
                 yield return null;
                 t += Time.unscaledDeltaTime;
             }
             cam.rotation = b;
+            camera.fieldOfView = fovB;
         }
 
         /// <summary>A rotational jolt 't' seconds after impact, dying out over impactShakeDuration.</summary>

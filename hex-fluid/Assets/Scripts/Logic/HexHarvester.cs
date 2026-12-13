@@ -110,12 +110,20 @@ namespace HexFluid
 
         private void OnEnable()
         {
-            if (hexBoard != null) hexBoard.LevelLoaded += OnLevelLoaded;
+            if (hexBoard != null) { hexBoard.LevelLoaded += OnLevelLoaded; hexBoard.TilesPermuted += OnTilesPermuted; }
         }
 
         private void OnDisable()
         {
-            if (hexBoard != null) hexBoard.LevelLoaded -= OnLevelLoaded;
+            if (hexBoard != null) { hexBoard.LevelLoaded -= OnLevelLoaded; hexBoard.TilesPermuted -= OnTilesPermuted; }
+        }
+
+        /// <summary>Tiles were moved round (e.g. by a boss): a harvested tile stays harvested at its new spot.</summary>
+        private void OnTilesPermuted(IReadOnlyList<HexCoord> from, IReadOnlyList<HexCoord> to)
+        {
+            var was = new bool[from.Count];
+            for (int i = 0; i < from.Count; i++) was[i] = _harvested.Remove(from[i]);
+            for (int i = 0; i < to.Count; i++) if (was[i]) _harvested.Add(to[i]);
         }
 
         private void OnValidate()
