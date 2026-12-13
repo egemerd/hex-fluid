@@ -124,7 +124,20 @@ namespace HexFluid
             GameObject tile = TileAt(coord);
             if (tile == null) return;
             TileShake.On(tile, tileShakeDuration, tileShakeStrength);
-            if (mode != Mode.LogOnly) StartCoroutine(RemoveAfterShake(tile));
+            if (mode == Mode.LogOnly) return;
+            if (ResourceRules.KeepsTileWhenHarvested(type)) StartCoroutine(BreakPartsAfterShake(tile));   // e.g. metal: the ore goes, the tile stays
+            else StartCoroutine(RemoveAfterShake(tile));
+        }
+
+        /// <summary>Lets the hit tile finish shaking, then breaks off only its resource pieces (see HarvestedParts).</summary>
+        private IEnumerator BreakPartsAfterShake(GameObject tile)
+        {
+            if (tileShakeStrength > 0f && tileShakeDuration > 0f)
+                yield return new WaitForSecondsRealtime(tileShakeDuration);
+            if (tile == null) yield break;                       // gone already (level changed)
+            var parts = tile.GetComponent<HarvestedParts>();
+            if (parts == null) parts = tile.AddComponent<HarvestedParts>();
+            parts.Remove();
         }
 
         // ---- Hit-stop ---------------------------------------------------------

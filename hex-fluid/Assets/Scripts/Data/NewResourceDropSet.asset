@@ -19,5 +19,8 @@ MonoBehaviour:
   - resource: 2
     prefab: {fileID: 3398823021373643589, guid: 061f71b5cd7fa2a49ac7e0b707bc21fc, type: 3}
     landSound: {fileID: 11400000, guid: 7e2ec0decb06e234387977ba59290b48, type: 2}
+  - resource: 3
+    prefab: {fileID: 6524010469017378220, guid: f57449146b5f26147910c2d5f6a2654c, type: 3}
+    landSound: {fileID: 11400000, guid: 7e2ec0decb06e234387977ba59290b48, type: 2}
   defaultPrefab: {fileID: 0}
   defaultLandSound: {fileID: 0}

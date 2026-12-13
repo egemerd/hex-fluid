@@ -143,7 +143,7 @@ namespace HexFluid.EditorTools
                     paintRole = (TileRole)EditorGUILayout.EnumPopup("Role to paint", paintRole);
                     break;
                 case PaintMode.SetResource:
-                    paintResource = (ResourceType)EditorGUILayout.EnumPopup("Resource", paintResource);
+                    DrawResourceButtons();
                     paintResourceAmount = EditorGUILayout.IntField("Amount", paintResourceAmount);
                     break;
                 case PaintMode.SetModel:
@@ -187,14 +187,20 @@ namespace HexFluid.EditorTools
                 if (!_canvasRect.Contains(c)) continue;
                 DrawHex(c, cellSize, RoleColor(t.role), true);
 
-                // resource dot
-                if (t.resource != ResourceType.None)
-                    EditorGUI.DrawRect(new Rect(c.x - 4, c.y - 4, 8, 8), Color.yellow);
-
                 // coord label (small)
                 var st = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
                 st.normal.textColor = Color.black;
                 GUI.Label(new Rect(c.x - 20, c.y - 8, 40, 16), $"{t.coord.q},{t.coord.r}", st);
+
+                // resource marker: a coloured square with its letter (W / S / M) and amount, under the coords
+                if (t.resource != ResourceType.None)
+                {
+                    var r = new Rect(c.x - 9, c.y + 4, 18, 11);
+                    EditorGUI.DrawRect(r, ResourceColor(t.resource));
+                    var rs = new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 8 };
+                    rs.normal.textColor = Color.white;
+                    GUI.Label(r, $"{ResourceLetter(t.resource)}{t.resourceAmount}", rs);
+                }
             }
 
             // Draw barricades/walls on edges.
@@ -242,6 +248,33 @@ namespace HexFluid.EditorTools
             TileRole.Resource => new Color(0.8f, 0.8f, 0.4f),
             _ => new Color(0.85f, 0.85f, 0.85f),
         };
+
+        /// <summary>Marker colour per resource. Add a case when you add a resource.</summary>
+        private static Color ResourceColor(ResourceType r) => r switch
+        {
+            ResourceType.Wood => new Color(0.45f, 0.3f, 0.12f),
+            ResourceType.Stone => new Color(0.4f, 0.4f, 0.4f),
+            ResourceType.Metal => new Color(0.2f, 0.45f, 0.65f),
+            _ => new Color(0.75f, 0.65f, 0.1f),
+        };
+
+        private static string ResourceLetter(ResourceType r) =>
+            r == ResourceType.None ? "" : r.ToString().Substring(0, 1);
+
+        /// <summary>One button per resource (None = clear), drawn in its marker colour.</summary>
+        private void DrawResourceButtons()
+        {
+            EditorGUILayout.BeginHorizontal();
+            foreach (ResourceType r in System.Enum.GetValues(typeof(ResourceType)))
+            {
+                var old = GUI.backgroundColor;
+                GUI.backgroundColor = r == ResourceType.None ? Color.white : ResourceColor(r) * 1.6f;
+                bool on = GUILayout.Toggle(paintResource == r, r.ToString(), EditorStyles.miniButton);
+                GUI.backgroundColor = old;
+                if (on) paintResource = r;
+            }
+            EditorGUILayout.EndHorizontal();
+        }
 
         // ---------------------------------------------------------------
         // Screen <-> hex mapping (editor-space, pixels)

@@ -17,6 +17,8 @@ MonoBehaviour:
     model: {fileID: 6237145394303855514, guid: efccd78c87fc730489b59c844e4f189c, type: 3}
   - resource: 2
     model: {fileID: 1300921400214708418, guid: ceb60067c5c7b0b46b311276424b5539, type: 3}
+  - resource: 3
+    model: {fileID: 1300921400214708418, guid: 08257b3fff5dbdf47ac01624fdad4b68, type: 3}
   roleModels:
   - role: 3
     model: {fileID: 4826917960818844771, guid: b9af1e3775ba5da48b24395f0edc1302, type: 3}

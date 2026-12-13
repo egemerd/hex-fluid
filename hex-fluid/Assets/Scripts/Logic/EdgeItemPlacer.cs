@@ -114,7 +114,24 @@ namespace HexFluid
             if (crafting == null || crafting.Owned(def) <= 0) return false;   // nothing made to place
             if (!PickEdge(out a, out b)) return false;
             if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
+            else if (def is PipeItem) PointUphill(ref a, ref b);
             return true;
+        }
+
+        private WaterSimulation _water;
+
+        /// <summary>
+        /// A pipe runs from the lower tile of the picked edge up to the upper one (up =
+        /// against the water's flow), whichever side was clicked: it always sits on one
+        /// of the lower tile's 3 upper edges.
+        /// </summary>
+        private void PointUphill(ref HexCoord a, ref HexCoord b)
+        {
+            if (_water == null) _water = FindFirstObjectByType<WaterSimulation>();
+            bool bIsLower = _water != null
+                ? _water.IsDownhill(a, b)
+                : b.ToWorld(HexSize).z < a.ToWorld(HexSize).z;   // no simulation: the default flow runs towards -Z
+            if (bIsLower) (a, b) = (b, a);
         }
 
         private void TryPlaceUnderMouse()

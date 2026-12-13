@@ -23,6 +23,7 @@ namespace HexFluid
         None = 0,
         Wood = 1,
         Stone = 2,
+        Metal = 3,
     }
 
     /// <summary>
@@ -30,6 +31,8 @@ namespace HexFluid
     ///   Stone: a solid rock. Water never enters it, harvested or not.
     ///   Wood:  unharvested, the water floods it like a normal tile. Once harvested
     ///          (the tile is gone) it blocks the water like a harvested stone.
+    ///   Metal: unharvested, the ore blocks the water. Harvesting only breaks the ore
+    ///          off (the tile itself stays), so afterwards it floods like a normal tile.
     /// </summary>
     public static class ResourceRules
     {
@@ -39,6 +42,21 @@ namespace HexFluid
             {
                 case ResourceType.Stone: return true;
                 case ResourceType.Wood:  return harvested;
+                case ResourceType.Metal: return !harvested;
+                default:                 return false;
+            }
+        }
+
+        /// <summary>
+        /// True if harvesting leaves the tile on the board: only the resource on it is
+        /// broken off (see HarvestedParts). False = the whole tile is destroyed, so
+        /// nothing can be built next to it and items on its edges are knocked off.
+        /// </summary>
+        public static bool KeepsTileWhenHarvested(ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.Metal: return true;
                 default:                 return false;
             }
         }

@@ -39,20 +39,12 @@ MonoBehaviour:
     resourceAmount: 0
     customTag: 
   - coord:
-      q: 2
-      r: -4
-    modelIndex: -1
-    role: 3
-    resource: 0
-    resourceAmount: 0
-    customTag: 
-  - coord:
       q: 3
       r: -5
     modelIndex: -1
     role: 4
-    resource: 0
-    resourceAmount: 0
+    resource: 1
+    resourceAmount: 3
     customTag: 
   - coord:
       q: 1
@@ -63,7 +55,71 @@ MonoBehaviour:
     resourceAmount: 0
     customTag: 
   - coord:
-      q: 2
+      q: 3
+      r: -3
+    modelIndex: -1
+    role: 4
+    resource: 1
+    resourceAmount: 3
+    customTag: 
+  - coord:
+      q: 4
+      r: -4
+    modelIndex: -1
+    role: 4
+    resource: 1
+    resourceAmount: 3
+    customTag: 
+  - coord:
+      q: 1
+      r: -3
+    modelIndex: -1
+    role: 4
+    resource: 3
+    resourceAmount: 3
+    customTag: 
+  - coord:
+      q: -1
+      r: -4
+    modelIndex: -1
+    role: 2
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -5
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -1
+      r: -5
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -2
+      r: -4
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -2
       r: -3
     modelIndex: -1
     role: 0
@@ -71,26 +127,66 @@ MonoBehaviour:
     resourceAmount: 0
     customTag: 
   - coord:
-      q: 3
+      q: -1
+      r: -3
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 1
       r: -4
     modelIndex: -1
-    role: 3
+    role: 0
     resource: 0
     resourceAmount: 0
     customTag: 
   - coord:
-      q: 4
-      r: -5
+      q: 2
+      r: -4
     modelIndex: -1
-    role: 3
+    role: 0
     resource: 0
     resourceAmount: 0
     customTag: 
   - coord:
-      q: 4
-      r: -6
+      q: 0
+      r: -2
     modelIndex: -1
-    role: 3
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 0
+      r: -1
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 2
+      r: -2
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 1
+      r: -2
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: 2
+      r: -3
+    modelIndex: -1
+    role: 0
     resource: 0
     resourceAmount: 0
     customTag: 

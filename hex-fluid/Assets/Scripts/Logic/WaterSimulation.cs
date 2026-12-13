@@ -16,10 +16,12 @@ namespace HexFluid
     ///     only pushes water AWAY from the side it arrived on, never back over itself.
     ///     Where forced water lands also comes from the item (GetFlowTarget): the
     ///     neighbour across the edge, or further for a tunnel, which skips the tile
-    ///     in between.
+    ///     in between. Lift (a pipe) lets water also go one tile uphill across that
+    ///     edge, without cutting off the tile's other directions.
     ///     A fixed map wall always blocks (see ItemPlacementSystem).
-    ///   - It can't enter a stone tile, or a wood tile that was harvested. Unharvested
-    ///     wood floods like a normal tile (see ResourceRules).
+    ///   - It can't enter a stone tile, a wood tile that was harvested, or a metal tile
+    ///     that wasn't. Unharvested wood and harvested metal flood like a normal tile
+    ///     (see ResourceRules).
     ///   - Entering a City (house) = LOSE, straight away.
     ///   - Water keeps spreading until no tile can take more. Then: if it reached every
     ///     Goal tile (and no city got flooded) = WIN, otherwise = LOSE (goal not reached).
@@ -469,12 +471,14 @@ namespace HexFluid
                 }
                 else
                 {
-                    // Normal spread: every downhill neighbour that isn't barricaded.
+                    // Normal spread: every downhill neighbour that isn't barricaded,
+                    // plus any neighbour a pipe (Lift) carries the water up into.
                     for (int d = 0; d < 6; d++)
                     {
                         var n = cur.Neighbor(d);
-                        if (FlowAcross(cur, n) == EdgeFlow.Block) continue;
-                        Consider(cur, n, next, ignoreDownhill: false);
+                        EdgeFlow flow = FlowAcross(cur, n);
+                        if (flow == EdgeFlow.Block) continue;
+                        Consider(cur, n, next, ignoreDownhill: flow == EdgeFlow.Lift);
                     }
                 }
             }
@@ -516,7 +520,7 @@ namespace HexFluid
         private HexCoord FlowTarget(HexCoord cur, HexCoord n) => items != null ? items.GetFlowTarget(cur, n) : n;
 
         /// <summary>True if 'to' is further along the flow direction than 'from'.</summary>
-        private bool IsDownhill(HexCoord from, HexCoord to)
+        public bool IsDownhill(HexCoord from, HexCoord to)
         {
             Vector3 a = from.ToWorld(HexSize);
             Vector3 b = to.ToWorld(HexSize);

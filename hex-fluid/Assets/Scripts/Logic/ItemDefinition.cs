@@ -12,10 +12,13 @@ namespace HexFluid
     ///   Block   = water cannot cross this edge at all.
     ///   Force   = funnel: ALL of the tile's water goes through this edge (ignoring
     ///             the downhill rule), and the tile's other directions are cut off.
+    ///   Lift    = water may ALSO cross this edge uphill (ignoring the downhill
+    ///             rule), one tile, while the tile's other directions keep flowing
+    ///             as normal (e.g. a pipe). A Force edge on the same tile wins.
     /// Add new values here only for a genuinely new behaviour; existing items
     /// keep working because they return what they always returned.
     /// </summary>
-    public enum EdgeFlow { Default, Block, Force }
+    public enum EdgeFlow { Default, Block, Force, Lift }
 
     [Serializable]
     public struct ResourceCost

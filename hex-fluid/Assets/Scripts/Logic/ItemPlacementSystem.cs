@@ -92,6 +92,8 @@ namespace HexFluid
         /// </summary>
         private void OnHarvested(HexCoord c, ResourceType type, int amount)
         {
+            if (ResourceRules.KeepsTileWhenHarvested(type)) return;   // the tile stays (e.g. metal): items keep standing
+
             var knocked = new List<PlacedItem>();
             foreach (var p in _items)
                 foreach (var e in p.edges)
@@ -104,8 +106,13 @@ namespace HexFluid
             }
         }
 
-        /// <summary>A harvested resource tile: destroyed, so it can't hold anything.</summary>
-        private bool IsGone(HexCoord c) => harvester != null && harvester.IsHarvested(c);
+        /// <summary>A harvested resource tile that was destroyed, so it can't hold anything (a harvested metal tile stays).</summary>
+        private bool IsGone(HexCoord c)
+        {
+            if (harvester == null || !harvester.IsHarvested(c)) return false;
+            var t = Level != null ? Level.GetTile(c) : null;
+            return t == null || !ResourceRules.KeepsTileWhenHarvested(t.resource);
+        }
 
         // A new level starts empty: the old level's items go with it.
         private void OnLevelLoaded(LevelData level) => ClearAll();

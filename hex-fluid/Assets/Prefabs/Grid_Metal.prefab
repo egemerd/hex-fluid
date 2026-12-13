@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1299449659137492289}
   - component: {fileID: 8394090053358068819}
   - component: {fileID: 6180779911052280800}
+  - component: {fileID: 5634906450791776275}
   m_Layer: 0
   m_Name: Grid_Metal
   m_TagString: Untagged
@@ -92,6 +93,23 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5634906450791776275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300921400214708418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e08b6da6afaa6042873f631a2d68e6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.HarvestedParts
+  parts:
+  - {fileID: 7187035503877169858}
+  - {fileID: 8434038855394921856}
+  nameContains: Mountain
+  shrinkDuration: 0.25
 --- !u!1 &7187035503877169858
 GameObject:
   m_ObjectHideFlags: 0
