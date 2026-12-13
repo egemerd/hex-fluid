@@ -15,8 +15,8 @@ namespace HexFluid
     /// starts. For each step:
     ///   - the camera turns and zooms in on what the step is about (cities, the
     ///     graveyard, chosen tiles, the Start button, any scene object),
-    ///   - the rest of the screen dims, with a soft spotlight and a pulsing ring around it,
-    ///   - the step's text types in on a panel (at the bottom, or the top if the
+    ///   - the rest of the screen darkens around a soft spotlight (darker the farther away),
+    ///   - the step's text types in over a soft shadow (at the bottom, or the top if the
     ///     highlighted thing is down there),
     ///   - and it waits for the player: a left click, harvesting the highlighted tile,
     ///     or pressing the Start button.
@@ -64,17 +64,23 @@ namespace HexFluid
         [Tooltip("The spotlight material (shader HexFluid/UI/TutorialSpotlight). Empty = Resources/TutorialSpotlight.")]
         public Material spotlightMaterial;
 
-        [Tooltip("Colour (and darkness, alpha) of the dimmed screen around the spotlight.")]
-        public Color dimColor = new Color(0.02f, 0.02f, 0.05f, 0.7f);
+        [Tooltip("Colour of the darkness; its alpha is how dark it is right next to the spotlight.")]
+        public Color dimColor = new Color(0.01f, 0.01f, 0.02f, 0.74f);
 
-        [Tooltip("The pulsing ring around each highlighted thing.")]
-        public Color ringColor = new Color(1f, 0.82f, 0.42f, 0.9f);
+        [Tooltip("How dark the screen gets far away from the spotlight.")]
+        [Range(0f, 1f)] public float outerDarkness = 0.93f;
+
+        [Tooltip("Over how many pixels (at 1080p) the darkness deepens, going away from the spotlight.")]
+        [Min(1f)] public float darknessFalloff = 420f;
+
+        [Tooltip("How much the lit area slowly breathes (0 = still).")]
+        [Range(0f, 0.1f)] public float breathing = 0.025f;
 
         [Tooltip("Spotlight size around a target (1 = just around it).")]
         [Min(0.5f)] public float holePadding = 0.95f;
 
         [Tooltip("Soft edge of the spotlight, in pixels (at 1080p).")]
-        [Min(0f)] public float holeSoftness = 70f;
+        [Min(0f)] public float holeSoftness = 50f;
 
         [Tooltip("Fade in / out time of the whole overlay.")]
         [Min(0f)] public float fadeDuration = 0.35f;
@@ -84,8 +90,11 @@ namespace HexFluid
         public TMP_FontAsset font;
 
         public float fontSize = 40f;
-        public Color textColor = new Color(1f, 0.95f, 0.86f, 1f);
-        public Color panelColor = new Color(0.07f, 0.05f, 0.04f, 0.9f);
+        public Color textColor = new Color(1f, 0.96f, 0.9f, 1f);
+        public Color hintColor = new Color(1f, 0.85f, 0.55f, 1f);
+
+        [Tooltip("The soft shadow behind the text, so it stays readable (alpha = how dark). Fades out at its edges, no box.")]
+        public Color textBackdrop = new Color(0f, 0f, 0f, 0.55f);
 
         [Tooltip("Typing speed of the text. A click while it's typing shows it all at once.")]
         [Min(1f)] public float lettersPerSecond = 55f;
@@ -344,7 +353,7 @@ namespace HexFluid
                 else
                 {
                     _text.maxVisibleCharacters = letters;
-                    _hint.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f);
+                    _hint.alpha = 0.6f + 0.25f * Mathf.Sin(Time.unscaledTime * 3f);
                 }
 
                 // Input.
@@ -532,6 +541,11 @@ namespace HexFluid
             _spotMat.SetVectorArray(HolesId, _holes);
             _spotMat.SetFloat(HoleCountId, n);
             _spotMat.SetFloat("_Softness", holeSoftness * Screen.height / RefHeight);
+            _spotMat.SetFloat("_Falloff", darknessFalloff * Screen.height / RefHeight);
+            // Set every frame so the look can be tuned in the Inspector while playing.
+            _spotMat.SetColor("_Color", dimColor);
+            _spotMat.SetFloat("_OuterAlpha", outerDarkness);
+            _spotMat.SetFloat("_Breath", breathing);
 
             // Panel: at the bottom, unless something highlighted is down there.
             if (targets != null) _panelTop = n > 0 && lowest < Screen.height * 0.3f;
@@ -586,48 +600,77 @@ namespace HexFluid
             var source = spotlightMaterial != null ? spotlightMaterial : Resources.Load<Material>("TutorialSpotlight");
             _spotMat = source != null ? new Material(source) : new Material(Shader.Find("HexFluid/UI/TutorialSpotlight"));
             _spotMat.SetColor("_Color", dimColor);
-            _spotMat.SetColor("_RingColor", ringColor);
+            _spotMat.SetFloat("_OuterAlpha", outerDarkness);
+            _spotMat.SetFloat("_Breath", breathing);
             var spot = NewRect("Spotlight", _overlay.transform);
             Stretch(spot);
             var img = spot.gameObject.AddComponent<RawImage>();
             img.material = _spotMat;
             img.raycastTarget = false;
 
-            // Text panel.
-            _panel = NewRect("Panel", _overlay.transform);
-            _panel.sizeDelta = new Vector2(1180f, 210f);
-            _panelGroup = _panel.gameObject.AddComponent<CanvasGroup>();
+            // Text: no box, just a soft shadow that fades out at its edges.
+            var content = NewRect("Content", _overlay.transform);
+            Stretch(content);
+            _panelGroup = content.gameObject.AddComponent<CanvasGroup>();
             _panelGroup.blocksRaycasts = false;
-            var bg = _panel.gameObject.AddComponent<Image>();
-            bg.color = panelColor;
-            bg.raycastTarget = false;
-            var shadow = _panel.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
-            shadow.effectDistance = new Vector2(0f, -6f);
+            _panelGroup.interactable = false;
 
-            var accent = NewRect("Accent", _panel);
-            accent.anchorMin = new Vector2(0f, 1f);
-            accent.anchorMax = new Vector2(1f, 1f);
-            accent.pivot = new Vector2(0.5f, 1f);
-            accent.sizeDelta = new Vector2(0f, 4f);
-            var accentImg = accent.gameObject.AddComponent<Image>();
-            accentImg.color = ringColor;
-            accentImg.raycastTarget = false;
+            _panel = NewRect("Panel", content);
+            _panel.sizeDelta = new Vector2(1240f, 200f);
+
+            var backdrop = NewRect("Backdrop", _panel);
+            Stretch(backdrop, new Vector4(-120f, -50f, -120f, -50f));
+            var bg = backdrop.gameObject.AddComponent<RawImage>();
+            bg.texture = SoftBackdropTexture();
+            bg.color = textBackdrop;
+            bg.raycastTarget = false;
 
             _text = NewText("Text", _panel, fontSize, TextAlignmentOptions.Center);
-            Stretch(_text.rectTransform, new Vector4(48f, 46f, 48f, 26f));
+            Stretch(_text.rectTransform, new Vector4(40f, 20f, 40f, 58f));
 
-            _hint = NewText("Hint", _panel, fontSize * 0.55f, TextAlignmentOptions.BottomRight);
-            Stretch(_hint.rectTransform, new Vector4(32f, 12f, 32f, 0f));
-            _hint.color = ringColor;
+            _hint = NewText("Hint", _panel, fontSize * 0.5f, TextAlignmentOptions.Bottom);
+            Stretch(_hint.rectTransform, new Vector4(40f, 0f, 40f, 14f));
+            _hint.color = hintColor;
 
-            _skipText = NewText("Skip", _panel, fontSize * 0.45f, TextAlignmentOptions.BottomLeft);
-            Stretch(_skipText.rectTransform, new Vector4(32f, 14f, 32f, 0f));
+            // Skip hint: small and faint, in the screen's bottom-right corner.
+            _skipText = NewText("Skip", content, fontSize * 0.42f, TextAlignmentOptions.BottomRight);
+            Stretch(_skipText.rectTransform, new Vector4(32f, 0f, 32f, 24f));
             _skipText.text = skipHint;
-            _skipText.color = new Color(textColor.r, textColor.g, textColor.b, 0.45f);
+            _skipText.color = new Color(textColor.r, textColor.g, textColor.b, 0.35f);
 
             SetFade(0f);
             _overlay.SetActive(false);
+        }
+
+        private static Texture2D _softBackdrop;
+
+        /// <summary>A soft oval: opaque in the middle, fading smoothly to nothing at every edge.</summary>
+        private static Texture2D SoftBackdropTexture()
+        {
+            if (_softBackdrop != null) return _softBackdrop;
+            const int w = 128, h = 32;
+            _softBackdrop = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = "TutorialTextBackdrop",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w * 2f - 1f;
+                float v = (y + 0.5f) / h * 2f - 1f;
+                // Flat across most of the width, round at the ends.
+                float dx = Mathf.Max(0f, Mathf.Abs(u) - 0.55f) / 0.45f;
+                float d = Mathf.Sqrt(dx * dx + v * v);
+                float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d));
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(a * a * 255f));
+            }
+            _softBackdrop.SetPixels32(px);
+            _softBackdrop.Apply(false, true);
+            return _softBackdrop;
         }
 
         private TextMeshProUGUI NewText(string name, Transform parent, float size, TextAlignmentOptions align)
