@@ -49,6 +49,11 @@ namespace HexFluid
         /// <summary>True if this is a boss level with a boss assigned, so there's something to spawn.</summary>
         public bool HasBoss => isBoss && boss != null;
 
+        [Header("Tutorial")]
+        [Tooltip("Played when this level starts (see TutorialDirector): steps that point at cities, the graveyard, tiles, the Start button... " +
+                 "Empty = no tutorial. Edit it here or in the Level Editor window (Tutorial tab).")]
+        public TutorialData tutorial;
+
         // ---- Fast lookup built at load; not serialized ----
         private Dictionary<HexCoord, HexTileData> _tileLookup;
         private Dictionary<EdgeKey, EdgeState> _edgeLookup;

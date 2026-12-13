@@ -30,6 +30,7 @@ namespace HexFluid.EditorTools
             SetResource,
             SetModel,
             Barricade,
+            Tutorial,
         }
 
         private PaintMode mode = PaintMode.AddRemoveTile;
@@ -131,7 +132,7 @@ namespace HexFluid.EditorTools
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             mode = (PaintMode)GUILayout.Toolbar((int)mode, new[]
             {
-                "Tile", "Role", "Resource", "Model", "Barricade"
+                "Tile", "Role", "Resource", "Model", "Barricade", "Tutorial"
             });
 
             switch (mode)
@@ -154,6 +155,9 @@ namespace HexFluid.EditorTools
                 case PaintMode.Barricade:
                     EditorGUILayout.LabelField("Click the line BETWEEN two tiles to toggle a barricade.");
                     break;
+                case PaintMode.Tutorial:
+                    DrawTutorialControls();
+                    break;
             }
 
             EditorGUILayout.BeginHorizontal();
@@ -175,7 +179,8 @@ namespace HexFluid.EditorTools
 
         private void DrawCanvas()
         {
-            _canvasRect = GUILayoutUtility.GetRect(position.width, position.height - 236);
+            _canvasRect = GUILayoutUtility.GetRect(100f, 100000f, 200f, 100000f,
+                GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             GUI.Box(_canvasRect, GUIContent.none);
 
             Handles.BeginGUI();
@@ -215,6 +220,8 @@ namespace HexFluid.EditorTools
                 Vector2 perp = new Vector2(-dir.y, dir.x) * (cellSize * 0.5f);
                 Handles.DrawAAPolyLine(5f, mid - perp, mid + perp);
             }
+
+            if (mode == PaintMode.Tutorial) DrawTutorialOverlay();
 
             Handles.EndGUI();
         }
@@ -274,6 +281,250 @@ namespace HexFluid.EditorTools
                 if (on) paintResource = r;
             }
             EditorGUILayout.EndHorizontal();
+        }
+
+        // ---------------------------------------------------------------
+        // Tutorial tab: the level's TutorialData, its steps, and picking
+        // the tiles a step points at by clicking them in the grid.
+        // ---------------------------------------------------------------
+
+        private int _tutStep;
+        private Vector2 _tutScroll;
+        private SerializedObject _tutSO;
+
+        private void DrawTutorialControls()
+        {
+            // Which tutorial this level plays.
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginChangeCheck();
+            var tut = (TutorialData)EditorGUILayout.ObjectField(
+                new GUIContent("Tutorial", "Played when this level starts. Empty = no tutorial."),
+                level.tutorial, typeof(TutorialData), false);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(level, "Set Tutorial");
+                level.tutorial = tut;
+                EditorUtility.SetDirty(level);
+                _tutStep = 0;
+            }
+            if (level.tutorial == null && GUILayout.Button("New", GUILayout.Width(50)))
+                CreateTutorialForLevel();
+            EditorGUILayout.EndHorizontal();
+
+            if (level.tutorial == null)
+            {
+                EditorGUILayout.HelpBox("This level has no tutorial. Press New to make one (it starts with the usual steps: cities, graveyard, a harvest, the Start button).", MessageType.Info);
+                return;
+            }
+
+            if (_tutSO == null || _tutSO.targetObject != level.tutorial) _tutSO = new SerializedObject(level.tutorial);
+            _tutSO.Update();
+
+            EditorGUILayout.PropertyField(_tutSO.FindProperty("isFirstTutorial"),
+                new GUIContent("Is First Tutorial", "Only the first tutorial shows the steps ticked 'Only In First Tutorial' (e.g. the Start button)."));
+
+            var steps = _tutSO.FindProperty("steps");
+            _tutStep = Mathf.Clamp(_tutStep, 0, Mathf.Max(0, steps.arraySize - 1));
+
+            _tutScroll = EditorGUILayout.BeginScrollView(_tutScroll, GUILayout.Height(Mathf.Clamp(position.height * 0.42f, 150f, 420f)));
+            int remove = -1, moveUp = -1, moveDown = -1;
+            bool first = level.tutorial.isFirstTutorial;
+            for (int i = 0; i < steps.arraySize; i++)
+            {
+                var step = steps.GetArrayElementAtIndex(i);
+                bool selected = i == _tutStep;
+                bool skipped = !first && step.FindPropertyRelative("onlyInFirstTutorial").boolValue;
+
+                var old = GUI.backgroundColor;
+                if (selected) GUI.backgroundColor = new Color(1f, 0.85f, 0.4f);
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                GUI.backgroundColor = old;
+
+                EditorGUILayout.BeginHorizontal();
+                var focus = step.FindPropertyRelative("focus");
+                string title = $"{i + 1}. {(TutorialFocus)focus.enumValueIndex}" + (skipped ? "   (skipped: not the first tutorial)" : "");
+                if (GUILayout.Toggle(selected, title, EditorStyles.boldLabel) && !selected) { _tutStep = i; GUI.FocusControl(null); }
+                GUILayout.FlexibleSpace();
+                using (new EditorGUI.DisabledScope(i == 0))
+                    if (GUILayout.Button("▲", EditorStyles.miniButtonLeft, GUILayout.Width(24))) moveUp = i;
+                using (new EditorGUI.DisabledScope(i == steps.arraySize - 1))
+                    if (GUILayout.Button("▼", EditorStyles.miniButtonMid, GUILayout.Width(24))) moveDown = i;
+                if (GUILayout.Button("✕", EditorStyles.miniButtonRight, GUILayout.Width(24))) remove = i;
+                EditorGUILayout.EndHorizontal();
+
+                if (selected)
+                {
+                    EditorGUILayout.PropertyField(step.FindPropertyRelative("text"));
+                    EditorGUILayout.PropertyField(focus);
+                    var f = (TutorialFocus)focus.enumValueIndex;
+                    if (f == TutorialFocus.Tiles)
+                    {
+                        var tiles = step.FindPropertyRelative("tiles");
+                        EditorGUILayout.BeginHorizontal();
+                        EditorGUILayout.LabelField("Tiles", TilesLabel(tiles), EditorStyles.wordWrappedLabel);
+                        if (tiles.arraySize > 0 && GUILayout.Button("Clear", GUILayout.Width(50))) tiles.ClearArray();
+                        EditorGUILayout.EndHorizontal();
+                        EditorGUILayout.LabelField("Click tiles in the grid below to add / remove them.", EditorStyles.miniLabel);
+                    }
+                    else if (f == TutorialFocus.SceneObject)
+                        EditorGUILayout.PropertyField(step.FindPropertyRelative("sceneObjectName"), new GUIContent("Object Name"));
+
+                    EditorGUILayout.PropertyField(step.FindPropertyRelative("advance"));
+                    EditorGUILayout.PropertyField(step.FindPropertyRelative("onlyInFirstTutorial"));
+                    EditorGUILayout.PropertyField(step.FindPropertyRelative("cameraFocus"));
+
+                    if ((TutorialAdvance)step.FindPropertyRelative("advance").enumValueIndex == TutorialAdvance.HarvestFocusedTile
+                        && (f != TutorialFocus.Tiles || !HasResourceTile(step.FindPropertyRelative("tiles"))))
+                        EditorGUILayout.HelpBox("'Harvest Focused Tile' needs Focus = Tiles and at least one resource tile in the list.", MessageType.Warning);
+                }
+                else
+                {
+                    string text = step.FindPropertyRelative("text").stringValue;
+                    EditorGUILayout.LabelField(string.IsNullOrEmpty(text) ? "(no text)" : text, EditorStyles.wordWrappedMiniLabel);
+                }
+                EditorGUILayout.EndVertical();
+            }
+            EditorGUILayout.EndScrollView();
+
+            if (remove >= 0) { steps.DeleteArrayElementAtIndex(remove); _tutStep = Mathf.Max(0, Mathf.Min(_tutStep, steps.arraySize - 1)); }
+            if (moveUp > 0) { steps.MoveArrayElement(moveUp, moveUp - 1); if (_tutStep == moveUp) _tutStep--; }
+            if (moveDown >= 0 && moveDown < steps.arraySize - 1) { steps.MoveArrayElement(moveDown, moveDown + 1); if (_tutStep == moveDown) _tutStep++; }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("+ Add Step"))
+            {
+                steps.arraySize++;
+                var s = steps.GetArrayElementAtIndex(steps.arraySize - 1);
+                s.FindPropertyRelative("text").stringValue = "";
+                s.FindPropertyRelative("tiles").ClearArray();
+                s.FindPropertyRelative("onlyInFirstTutorial").boolValue = false;
+                _tutStep = steps.arraySize - 1;
+            }
+            if (GUILayout.Button("Reset To Default Steps", GUILayout.Width(170)) &&
+                EditorUtility.DisplayDialog("Reset tutorial", "Replace every step with the default walkthrough (cities, graveyard, a harvest, the Start button)?", "Reset", "Cancel"))
+            {
+                _tutSO.ApplyModifiedProperties();
+                Undo.RecordObject(level.tutorial, "Reset Tutorial");
+                level.tutorial.FillWithDefaultSteps();
+                EditorUtility.SetDirty(level.tutorial);
+                _tutSO.Update();
+                _tutStep = 0;
+            }
+            EditorGUILayout.EndHorizontal();
+
+            _tutSO.ApplyModifiedProperties();
+        }
+
+        private static string TilesLabel(SerializedProperty tiles)
+        {
+            if (tiles.arraySize == 0) return "(none yet)";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < tiles.arraySize; i++)
+            {
+                var t = tiles.GetArrayElementAtIndex(i);
+                if (i > 0) sb.Append("  ");
+                sb.Append('(').Append(t.FindPropertyRelative("q").intValue).Append(',').Append(t.FindPropertyRelative("r").intValue).Append(')');
+            }
+            return sb.ToString();
+        }
+
+        private bool HasResourceTile(SerializedProperty tiles)
+        {
+            for (int i = 0; i < tiles.arraySize; i++)
+            {
+                var t = tiles.GetArrayElementAtIndex(i);
+                var d = level.GetTile(new HexCoord(t.FindPropertyRelative("q").intValue, t.FindPropertyRelative("r").intValue));
+                if (d != null && d.resource != ResourceType.None) return true;
+            }
+            return false;
+        }
+
+        private void CreateTutorialForLevel()
+        {
+            string levelPath = AssetDatabase.GetAssetPath(level);
+            string folder = string.IsNullOrEmpty(levelPath) ? "Assets" : System.IO.Path.GetDirectoryName(levelPath).Replace('\\', '/');
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{level.name}_Tutorial.asset");
+
+            var tut = CreateInstance<TutorialData>();
+            tut.FillWithDefaultSteps();
+            AssetDatabase.CreateAsset(tut, path);
+
+            Undo.RecordObject(level, "Create Tutorial");
+            level.tutorial = tut;
+            EditorUtility.SetDirty(level);
+            AssetDatabase.SaveAssets();
+            _tutStep = 0;
+            ShowNotification(new GUIContent("Tutorial created"));
+        }
+
+        /// <summary>Clicking a tile adds it to / removes it from the selected step (Focus = Tiles).</summary>
+        private void ApplyTutorialClick(HexCoord c)
+        {
+            var tut = level.tutorial;
+            if (tut == null || tut.steps.Count == 0) return;
+            if (!level.HasTile(c)) return;
+            _tutStep = Mathf.Clamp(_tutStep, 0, tut.steps.Count - 1);
+            var step = tut.steps[_tutStep];
+            if (step.focus != TutorialFocus.Tiles)
+            {
+                ShowNotification(new GUIContent($"Step {_tutStep + 1} focuses on {step.focus}.\nSet its Focus to Tiles to pick tiles."));
+                return;
+            }
+
+            Undo.RecordObject(tut, "Pick Tutorial Tile");
+            if (!step.tiles.Remove(c)) step.tiles.Add(c);
+            EditorUtility.SetDirty(tut);
+            _tutSO?.Update();
+        }
+
+        /// <summary>Marks what the selected step points at: a gold ring on each of its tiles.</summary>
+        private void DrawTutorialOverlay()
+        {
+            var tut = level.tutorial;
+            if (tut == null || tut.steps.Count == 0) return;
+            var step = tut.steps[Mathf.Clamp(_tutStep, 0, tut.steps.Count - 1)];
+
+            var coords = new List<HexCoord>();
+            switch (step.focus)
+            {
+                case TutorialFocus.Tiles: coords.AddRange(step.tiles); break;
+                case TutorialFocus.Cities: foreach (var t in level.tiles) if (t.role == TileRole.City) coords.Add(t.coord); break;
+                case TutorialFocus.Graveyards: foreach (var t in level.tiles) if (t.role == TileRole.Goal) coords.Add(t.coord); break;
+                case TutorialFocus.Sources: foreach (var t in level.tiles) if (t.role == TileRole.Source) coords.Add(t.coord); break;
+            }
+
+            var gold = new Color(1f, 0.78f, 0.1f);
+            foreach (var c in coords)
+            {
+                Vector2 p = HexToScreen(c);
+                if (!_canvasRect.Contains(p)) continue;
+                var pts = new Vector3[7];
+                for (int i = 0; i < 6; i++)
+                {
+                    float ang = Mathf.Deg2Rad * (60 * i);
+                    pts[i] = new Vector3(p.x + cellSize * 0.86f * Mathf.Cos(ang), p.y + cellSize * 0.86f * Mathf.Sin(ang), 0f);
+                }
+                pts[6] = pts[0];
+                Handles.color = gold;
+                Handles.DrawAAPolyLine(5f, pts);
+                if (!level.HasTile(c))
+                {
+                    Handles.color = Color.red;
+                    Handles.DrawAAPolyLine(3f, pts[0], pts[3]);
+                }
+            }
+
+            var st = new GUIStyle(EditorStyles.boldLabel);
+            st.normal.textColor = gold;
+            string where = step.focus switch
+            {
+                TutorialFocus.StartButton => " → the Start button (in the scene)",
+                TutorialFocus.SceneObject => $" → scene object '{step.sceneObjectName}'",
+                TutorialFocus.None => " → nothing highlighted",
+                _ => "",
+            };
+            GUI.Label(new Rect(_canvasRect.x + 8, _canvasRect.y + 6, _canvasRect.width - 16, 20),
+                $"Tutorial step {_tutStep + 1}: {step.focus}{where}", st);
         }
 
         // ---------------------------------------------------------------
@@ -357,6 +608,7 @@ namespace HexFluid.EditorTools
             if (e.type == EventType.MouseDown && e.button == 0 && !e.alt)
             {
                 if (mode == PaintMode.Barricade) ApplyEdgeClick(e.mousePosition);
+                else if (mode == PaintMode.Tutorial) ApplyTutorialClick(ScreenToHex(e.mousePosition));
                 else ApplyTileClick(ScreenToHex(e.mousePosition));
                 e.Use();
                 Repaint();

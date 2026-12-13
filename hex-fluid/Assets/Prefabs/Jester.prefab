@@ -1780,7 +1780,7 @@ PrefabInstance:
     - target: {fileID: -5492332523894496352, guid: 7341e1698e1e5e74dbff86198bd94395, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 9463e64f3fa3ff9468fc4785122995f2, type: 2}
+      objectReference: {fileID: 2100000, guid: 353b8f93a86784b49beb8f47fbd25970, type: 2}
     - target: {fileID: 919132149155446097, guid: 7341e1698e1e5e74dbff86198bd94395, type: 3}
       propertyPath: m_Name
       value: Jester (1)

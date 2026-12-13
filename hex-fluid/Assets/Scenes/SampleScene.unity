@@ -2791,6 +2791,7 @@ GameObject:
   - component: {fileID: 731516380}
   - component: {fileID: 731516381}
   - component: {fileID: 731516382}
+  - component: {fileID: 731516383}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -3078,7 +3079,7 @@ MonoBehaviour:
   crafting: {fileID: 0}
   bosses: {fileID: 0}
   levels:
-  - {fileID: 11400000, guid: 4048c1d0afbf56b46acbfaf10b1cdae5, type: 2}
+  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
   - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
@@ -3185,6 +3186,45 @@ MonoBehaviour:
   itemSplashStrength: 0.15
   splashPrefab: {fileID: 1964095172947577945, guid: 3822f4a8365813a42be20fbf342d1d81, type: 3}
   splashSound: {fileID: 0}
+--- !u!114 &731516383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17db72905c2df00409895c30d0e42d5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialDirector
+  board: {fileID: 0}
+  harvester: {fileID: 0}
+  startButton: {fileID: 0}
+  startButtonHighlight: {fileID: 0}
+  playOncePerSession: 1
+  startDelay: 0.4
+  allowSkip: 1
+  moveCamera: 1
+  cameraMoveDuration: 0.75
+  targetScreenSize: 0.55
+  spotlightMaterial: {fileID: 2100000, guid: de393e19a882e1a47a7acf72f0a1a44c, type: 2}
+  dimColor: {r: 0.02, g: 0.02, b: 0.05, a: 0.7}
+  ringColor: {r: 1, g: 0.82, b: 0.42, a: 0.9}
+  holePadding: 0.95
+  holeSoftness: 70
+  fadeDuration: 0.35
+  font: {fileID: 0}
+  fontSize: 40
+  textColor: {r: 1, g: 0.95, b: 0.86, a: 1}
+  panelColor: {r: 0.07, g: 0.05, b: 0.04, a: 0.9}
+  lettersPerSecond: 55
+  clickHint: Left click to continue
+  harvestHint: Click the highlighted tile
+  startHint: Press the button
+  skipHint: 'Esc: skip tutorial'
+  stepSound: {fileID: 0}
+  finishSound: {fileID: 0}
 --- !u!1 &763400177
 GameObject:
   m_ObjectHideFlags: 0

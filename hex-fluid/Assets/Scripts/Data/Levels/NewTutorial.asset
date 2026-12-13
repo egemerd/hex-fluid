@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f8f9b621f760db49a9312ecf52f5f74, type: 3}
+  m_Name: NewTutorial
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialData
+  isFirstTutorial: 1
+  steps:
+  - text: These are the cities. The water must NEVER reach them.
+    focus: 2
+    tiles:
+    - q: 0
+      r: -2
+    - q: 1
+      r: -1
+    sceneObjectName: 
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: This is the graveyard. Lead the water here to win.
+    focus: 3
+    tiles:
+    - q: 2
+      r: -2
+    sceneObjectName: 
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: 'Harvest this tile: click it to collect its resources.'
+    focus: 1
+    tiles:
+    - q: 0
+      r: -3
+    sceneObjectName: 
+    advance: 1
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: When you are ready, press this button to set the water off.
+    focus: 5
+    tiles: []
+    sceneObjectName: 
+    advance: 0
+    onlyInFirstTutorial: 1
+    cameraFocus: 0.45
