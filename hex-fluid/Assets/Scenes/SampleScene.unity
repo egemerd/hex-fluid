@@ -729,6 +729,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Jester
       objectReference: {fileID: 0}
+    - target: {fileID: 1010556300036332926, guid: f0af356ac3761fe49bddbba647e35d2f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8182787427798881435, guid: f0af356ac3761fe49bddbba647e35d2f, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.6
@@ -1282,7 +1286,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!135 &332426846
 SphereCollider:
   m_ObjectHideFlags: 0
