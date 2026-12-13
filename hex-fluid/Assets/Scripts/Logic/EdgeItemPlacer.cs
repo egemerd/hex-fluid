@@ -96,6 +96,7 @@ namespace HexFluid
         {
             if (!placementEnabled || Level == null || items == null || InputBlocker.Blocked) return;
             if (cam == null) return;
+            if (Selected is TileMoverItem) return;   // a tile item, not an edge one: TileMoveTool handles its clicks
 
             if (LeftPressed()) TryPlaceUnderMouse();
             else if (RightPressed()) TryPickUpUnderMouse();
@@ -111,6 +112,7 @@ namespace HexFluid
         {
             def = Selected; a = default; b = default;
             if (!placementEnabled || def == null || Level == null || items == null || cam == null) return false;
+            if (def is TileMoverItem) return false;                            // not placed on an edge (TileMoveTool)
             if (crafting == null || crafting.Owned(def) <= 0) return false;   // nothing made to place
             if (!PickEdge(out a, out b)) return false;
             if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
@@ -164,9 +166,13 @@ namespace HexFluid
         }
 
         /// <summary>The rules say no building on this edge: shake the screen so the player feels it.</summary>
-        private void Deny(HexCoord a, HexCoord b)
+        private void Deny(HexCoord a, HexCoord b) =>
+            DenyAt(BoardT.TransformPoint((a.ToWorld(HexSize) + b.ToWorld(HexSize)) * 0.5f));
+
+        /// <summary>"Can't build there": the denied sound at 'worldPos' and a little screen shake.</summary>
+        public void DenyAt(Vector3 worldPos)
         {
-            Sfx.PlayAt(deniedSound, BoardT.TransformPoint((a.ToWorld(HexSize) + b.ToWorld(HexSize)) * 0.5f));
+            Sfx.PlayAt(deniedSound, worldPos);
 
             if (deniedShakeStrength <= 0f) return;
             if (cameraShake == null)

@@ -449,6 +449,51 @@ namespace HexFluid
         public GameObject GetTileObject(HexCoord c) =>
             _tileObjects.TryGetValue(c, out var go) ? go : null;
 
+        /// <summary>Fires after a tile moved to a new spot (from, to). Its object has moved with it.</summary>
+        public event System.Action<HexCoord, HexCoord> TileMoved;
+
+        /// <summary>
+        /// Moves the tile at 'from' to the empty spot 'to' while playing (e.g. the Tile
+        /// Mover item). Only the runtime copy of the level changes, never the asset.
+        /// Edge states stored around the old spot are dropped (they bordered a hole now).
+        /// The tile object is re-keyed and put down exactly on the new spot.
+        /// replaceExisting: 'to' may hold a tile (e.g. a harvested one whose model is gone):
+        /// that tile is taken off the board first (its data and any object left of it).
+        /// </summary>
+        public bool MoveTile(HexCoord from, HexCoord to, bool replaceExisting = false)
+        {
+            if (Level == null || from == to || !Level.HasTile(from)) return false;
+            if (Level.HasTile(to))
+            {
+                if (!replaceExisting) return false;
+                Level.tiles.Remove(Level.GetTile(to));
+                if (_tileObjects.TryGetValue(to, out var old))
+                {
+                    _tileObjects.Remove(to);
+                    if (old) DestroySafe(old);
+                }
+            }
+
+            Level.GetTile(from).coord = to;
+            Level.edges.RemoveAll(e => e.a == from || e.b == from);
+            Level.BuildLookups();
+
+            if (_tileObjects.TryGetValue(from, out var go))
+            {
+                _tileObjects.Remove(from);
+                _tileObjects[to] = go;
+                if (go)
+                {
+                    var tile = Level.GetTile(to);
+                    go.name = $"Tile {to} [{tile.role}]";
+                    go.transform.localPosition = to.ToWorld(Level.hexSize);
+                }
+            }
+
+            TileMoved?.Invoke(from, to);
+            return true;
+        }
+
         private static void DestroySafe(Object o)
         {
             if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 666e86d8d6154474db4decd100d2231b, type: 3}
+  m_Name: TileMover
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TileMoverItem
+  displayName: Tile Mover
+  placement: 1
+  recipe:
+  - resource: 3
+    amount: 1
+  - resource: 1
+    amount: 1
+  model: {fileID: 5229625015966504491, guid: b23f54f82919a6f4094d7f4515f9b0d4, type: 3}
+  color: {r: 0.62, g: 0.55, b: 0.45, a: 1}
+  modelRotation: {x: 0, y: 0, z: 0}
+  modelOffset: {x: 0, y: 0, z: 0}
+  dropModel: {fileID: 0}
+  dropLandSound: {fileID: 0}
+  placeSound: {fileID: 11400000, guid: 351ec10f44ba97b4786808e486b26c8c, type: 2}

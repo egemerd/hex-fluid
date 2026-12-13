@@ -246,7 +246,7 @@ namespace HexFluid
         }
 
         /// <summary>Sets a URP Lit/Unlit material to alpha-blended transparent.</summary>
-        private static void MakeTransparent(Material m)
+        internal static void MakeTransparent(Material m)
         {
             if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);   // Transparent
             if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);       // Alpha

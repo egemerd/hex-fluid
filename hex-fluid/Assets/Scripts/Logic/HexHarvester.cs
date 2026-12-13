@@ -166,6 +166,13 @@ namespace HexFluid
 
         public bool IsHarvested(HexCoord c) => _harvested.Contains(c);
 
+        /// <summary>
+        /// A new tile now stands where a harvested one was (e.g. the Tile Mover put one
+        /// there): forget the old harvest so the new tile isn't treated as harvested.
+        /// The harvest still counts towards the limit.
+        /// </summary>
+        public void ForgetHarvest(HexCoord c) => _harvested.Remove(c);
+
         public bool CanHarvest(HexCoord c)
         {
             if (!harvestingActive) return false;
