@@ -3506,7 +3506,7 @@ MonoBehaviour:
   crafting: {fileID: 0}
   bosses: {fileID: 0}
   levels:
-  - {fileID: 11400000, guid: 8503f286951dbf54294b3f811dc03cb5, type: 2}
+  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
   - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
@@ -3515,6 +3515,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2ffcfe72ada0eeb4b92adc9fbd253ebb, type: 2}
   - {fileID: 11400000, guid: 9ce1a6666fb5d5f498b2a35fb37be4a8, type: 2}
   - {fileID: 11400000, guid: 4e12ad8820e764a49b1bcb20b7cdb291, type: 2}
+  - {fileID: 11400000, guid: 15cce2cfaf3ad584293d4adb6f1c3496, type: 2}
+  - {fileID: 11400000, guid: 6788a1166bb9120449f4e0b6fe15ea2a, type: 2}
+  - {fileID: 11400000, guid: 4048c1d0afbf56b46acbfaf10b1cdae5, type: 2}
+  - {fileID: 11400000, guid: 8503f286951dbf54294b3f811dc03cb5, type: 2}
   startLevel: 0
   autoAdvanceOnWin: 1
   nextLevelDelay: 1
@@ -3673,11 +3677,14 @@ MonoBehaviour:
   items: {fileID: 0}
   water: {fileID: 0}
   tileHover: {fileID: 0}
+  harvester: {fileID: 0}
   liftHeight: 0.7
   liftDuration: 0.18
   bobAmount: 0.06
   moveDuration: 0.45
   arcHeight: 0.6
+  showPlaceGhost: 1
+  showSlotMarkers: 0
   validColor: {r: 0.35, g: 1, b: 0.45, a: 0.45}
   invalidColor: {r: 1, g: 0.25, b: 0.25, a: 0.45}
   slotColor: {r: 1, g: 1, b: 1, a: 0.16}
