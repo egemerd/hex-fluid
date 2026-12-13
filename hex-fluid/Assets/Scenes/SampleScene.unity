@@ -2773,7 +2773,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.6272114, y: 0.32650557, z: -0.6272114, w: -0.32650557}
   m_LocalPosition: {x: 0, y: 0, z: 0.07980382}
-  m_LocalScale: {x: 0.14187348, y: 0.28374696, z: 0.1418735}
+  m_LocalScale: {x: 0.21083817, y: 0.42167634, z: 0.2108382}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1873143947}
@@ -3539,7 +3539,7 @@ MonoBehaviour:
   bosses: {fileID: 0}
   bossIntro: {fileID: 731516385}
   levels:
-  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
+  - {fileID: 11400000, guid: 4048c1d0afbf56b46acbfaf10b1cdae5, type: 2}
   - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
