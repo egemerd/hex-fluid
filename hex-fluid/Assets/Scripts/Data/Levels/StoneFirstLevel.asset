@@ -131,3 +131,6 @@ MonoBehaviour:
   tileModels: []
   waterStepsPerTurn: 1
   maxHarvests: 3
+  isBoss: 0
+  boss: {fileID: 0}
+  tutorial: {fileID: 11400000, guid: f735eba67b355e0488cf2de9d83d7a1f, type: 2}

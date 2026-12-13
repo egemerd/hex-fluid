@@ -14,7 +14,8 @@ namespace HexFluid
     /// Plays a level's tutorial (LevelData.tutorial, a TutorialData) when that level
     /// starts. For each step:
     ///   - the camera turns and zooms in on what the step is about (cities, the
-    ///     graveyard, chosen tiles, the Start button, any scene object),
+    ///     graveyard, chosen tiles, every tile of a resource, an item's recipe paper,
+    ///     the Start button, any scene object),
     ///   - the rest of the screen darkens around a soft spotlight (darker the farther away),
     ///   - the step's text types in over a soft shadow (at the bottom, or the top if the
     ///     highlighted thing is down there),
@@ -182,8 +183,18 @@ namespace HexFluid
 
         private bool HarvestedStepTile(TutorialStep step)
         {
-            foreach (var c in step.tiles) if (_harvestedTiles.Contains(c)) return true;
+            foreach (var c in StepTiles(step)) if (_harvestedTiles.Contains(c)) return true;
             return false;
+        }
+
+        private readonly List<HexCoord> _stepTiles = new List<HexCoord>();
+
+        /// <summary>The tiles a step points at (Tiles: its list; Resource: every tile of that resource).</summary>
+        private List<HexCoord> StepTiles(TutorialStep step)
+        {
+            _stepTiles.Clear();
+            step.GetFocusTiles(board != null ? board.Level : null, _stepTiles);
+            return _stepTiles;
         }
 
         // ---- Control -----------------------------------------------------------
@@ -293,7 +304,7 @@ namespace HexFluid
             var advance = step.advance;
             if (advance == TutorialAdvance.HarvestFocusedTile && !HasHarvestableTile(step))
             {
-                Debug.LogWarning("TutorialDirector: a 'Harvest Focused Tile' step has no harvestable tile in its list; it waits for a click instead.", this);
+                Debug.LogWarning("TutorialDirector: a 'Harvest Focused Tile' step has no harvestable tile (Focus = Tiles or Resource); it waits for a click instead.", this);
                 advance = TutorialAdvance.Click;
             }
 
@@ -309,7 +320,7 @@ namespace HexFluid
             if (moveCamera && targets.Count > 0) Focus(targets, step.cameraFocus, out toRot, out toFov);
 
             // Text.
-            _text.text = step.text;
+            _text.text = step.FormattedText();
             _text.maxVisibleCharacters = 0;
             _text.ForceMeshUpdate();
             int letters = _text.textInfo.characterCount;
@@ -383,7 +394,7 @@ namespace HexFluid
                             yield break;
 
                         case TutorialAdvance.HarvestFocusedTile:
-                            if (harvester != null && harvester.TryPickTile(out var c) && step.tiles.Contains(c) && harvester.TryHarvest(c))
+                            if (harvester != null && harvester.TryPickTile(out var c) && StepTiles(step).Contains(c) && harvester.TryHarvest(c))
                             {
                                 waitingHarvest = true;      // the pickaxe may still be flying: Harvested comes on its chop
                                 _hint.text = "";
@@ -407,7 +418,12 @@ namespace HexFluid
             switch (step.focus)
             {
                 case TutorialFocus.Tiles:
-                    foreach (var c in step.tiles) AddTile(c, into);
+                case TutorialFocus.Resource:
+                    foreach (var c in StepTiles(step)) AddTile(c, into);
+                    break;
+                case TutorialFocus.Item:
+                    var paper = PaperFor(step.item);
+                    if (paper != null) AddObject(paper.gameObject, into);
                     break;
                 case TutorialFocus.Cities:
                     if (level != null) foreach (var t in level.TilesWithRole(TileRole.City)) AddTile(t.coord, into);
@@ -454,9 +470,21 @@ namespace HexFluid
 
         private bool HasHarvestableTile(TutorialStep step)
         {
-            if (harvester == null || step.tiles == null) return false;
-            foreach (var c in step.tiles) if (harvester.CanHarvest(c)) return true;
+            if (harvester == null) return false;
+            foreach (var c in StepTiles(step)) if (harvester.CanHarvest(c)) return true;
             return false;
+        }
+
+        private readonly Dictionary<ItemDefinition, CraftPaper> _papers = new Dictionary<ItemDefinition, CraftPaper>();
+
+        /// <summary>The recipe paper on the table that makes this item.</summary>
+        private CraftPaper PaperFor(ItemDefinition item)
+        {
+            if (item == null) return null;
+            if (_papers.TryGetValue(item, out var p) && p != null) return p;
+            foreach (var paper in FindObjectsByType<CraftPaper>(FindObjectsSortMode.None))
+                if (paper.item == item) { _papers[item] = paper; return paper; }
+            return null;
         }
 
         private PressableButton3D FindStartButton()

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f8f9b621f760db49a9312ecf52f5f74, type: 3}
+  m_Name: Metal Tutorial
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialData
+  isFirstTutorial: 1
+  steps:
+  - text: This is Metal. It blocks water but if you harvest it it becomes a blank
+      grid water can go through.
+    focus: 1
+    tiles:
+    - q: 1
+      r: -3
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: 'Pipe costs 1 metal. It takes the water and pushes it upwards by 1 hexagon. '
+    focus: 6
+    tiles: []
+    sceneObjectName: PipeUI
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: 'Enchaned Axe costs 1 metal and 1 wood. It destroys a blank grid and you
+      can put it somewhere else. '
+    focus: 6
+    tiles: []
+    sceneObjectName: TileMoverUI
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6

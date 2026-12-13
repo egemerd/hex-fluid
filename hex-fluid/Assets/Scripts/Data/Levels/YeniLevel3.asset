@@ -157,3 +157,4 @@ MonoBehaviour:
   maxHarvests: 5
   isBoss: 0
   boss: {fileID: 0}
+  tutorial: {fileID: 11400000, guid: bc59e560727891249b3988a805abf928, type: 2}

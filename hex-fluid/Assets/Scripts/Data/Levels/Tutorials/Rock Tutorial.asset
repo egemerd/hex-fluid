@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f8f9b621f760db49a9312ecf52f5f74, type: 3}
+  m_Name: Rock Tutorial
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialData
+  isFirstTutorial: 1
+  steps:
+  - text: This is Stone. It blocks the water unless you harvest it.
+    focus: 1
+    tiles:
+    - q: 0
+      r: -4
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 2
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: Bridge costs 1 stone. It forces the water to go in the singe edge.
+    focus: 6
+    tiles: []
+    sceneObjectName: BridgeUI
+    item: {fileID: 0}
+    resource: 2
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: Tunnel costs 1 stone and 1 wood. It forces water like bridge but it skips
+      one hexagon in the direcon.
+    focus: 6
+    tiles: []
+    sceneObjectName: TunnelUI
+    item: {fileID: 0}
+    resource: 2
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6

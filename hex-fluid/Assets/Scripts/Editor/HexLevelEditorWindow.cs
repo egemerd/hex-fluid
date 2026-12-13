@@ -368,14 +368,27 @@ namespace HexFluid.EditorTools
                     }
                     else if (f == TutorialFocus.SceneObject)
                         EditorGUILayout.PropertyField(step.FindPropertyRelative("sceneObjectName"), new GUIContent("Object Name"));
+                    else if (f == TutorialFocus.Item)
+                    {
+                        EditorGUILayout.PropertyField(step.FindPropertyRelative("item"));
+                        EditorGUILayout.LabelField("Lights up this item's recipe paper. In the text: {item} = its name, {recipe} = its cost.", EditorStyles.wordWrappedMiniLabel);
+                    }
+                    else if (f == TutorialFocus.Resource)
+                    {
+                        EditorGUILayout.PropertyField(step.FindPropertyRelative("resource"));
+                        EditorGUILayout.LabelField("Lights up every tile with this resource. In the text: {resource} = its name.", EditorStyles.wordWrappedMiniLabel);
+                    }
 
                     EditorGUILayout.PropertyField(step.FindPropertyRelative("advance"));
                     EditorGUILayout.PropertyField(step.FindPropertyRelative("onlyInFirstTutorial"));
                     EditorGUILayout.PropertyField(step.FindPropertyRelative("cameraFocus"));
 
                     if ((TutorialAdvance)step.FindPropertyRelative("advance").enumValueIndex == TutorialAdvance.HarvestFocusedTile
-                        && (f != TutorialFocus.Tiles || !HasResourceTile(step.FindPropertyRelative("tiles"))))
-                        EditorGUILayout.HelpBox("'Harvest Focused Tile' needs Focus = Tiles and at least one resource tile in the list.", MessageType.Warning);
+                        && !(f == TutorialFocus.Tiles && HasResourceTile(step.FindPropertyRelative("tiles")))
+                        && !(f == TutorialFocus.Resource && HasResource((ResourceType)step.FindPropertyRelative("resource").intValue)))
+                        EditorGUILayout.HelpBox("'Harvest Focused Tile' needs Focus = Tiles with at least one resource tile in the list, or Focus = Resource with that resource on the board.", MessageType.Warning);
+                    if (f == TutorialFocus.Item && step.FindPropertyRelative("item").objectReferenceValue == null)
+                        EditorGUILayout.HelpBox("Pick the item to show.", MessageType.Warning);
                 }
                 else
                 {
@@ -439,6 +452,13 @@ namespace HexFluid.EditorTools
             return false;
         }
 
+        private bool HasResource(ResourceType type)
+        {
+            if (type == ResourceType.None || level.tiles == null) return false;
+            foreach (var t in level.tiles) if (t != null && t.resource == type) return true;
+            return false;
+        }
+
         private void CreateTutorialForLevel()
         {
             string levelPath = AssetDatabase.GetAssetPath(level);
@@ -491,6 +511,7 @@ namespace HexFluid.EditorTools
                 case TutorialFocus.Cities: foreach (var t in level.tiles) if (t.role == TileRole.City) coords.Add(t.coord); break;
                 case TutorialFocus.Graveyards: foreach (var t in level.tiles) if (t.role == TileRole.Goal) coords.Add(t.coord); break;
                 case TutorialFocus.Sources: foreach (var t in level.tiles) if (t.role == TileRole.Source) coords.Add(t.coord); break;
+                case TutorialFocus.Resource: step.GetFocusTiles(level, coords); break;
             }
 
             var gold = new Color(1f, 0.78f, 0.1f);
@@ -520,6 +541,8 @@ namespace HexFluid.EditorTools
             {
                 TutorialFocus.StartButton => " → the Start button (in the scene)",
                 TutorialFocus.SceneObject => $" → scene object '{step.sceneObjectName}'",
+                TutorialFocus.Item => step.item != null ? $" → the {step.item.DisplayName} recipe paper (in the scene)" : " → (no item picked)",
+                TutorialFocus.Resource => $" → every {step.resource} tile",
                 TutorialFocus.None => " → nothing highlighted",
                 _ => "",
             };

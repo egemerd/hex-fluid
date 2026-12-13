@@ -14,6 +14,8 @@ namespace HexFluid
         Sources = 4,       // every Source tile (where the water comes from)
         StartButton = 5,   // the button on the table that sets the water off
         SceneObject = 6,   // any object in the scene, found by its name
+        Item = 7,          // an item's recipe paper on the table (pick the item asset)
+        Resource = 8,      // every tile of one resource on the board (wood, stone, metal...)
     }
 
     /// <summary>What the player does to move on to the next step.</summary>
@@ -40,6 +42,14 @@ namespace HexFluid
         [Tooltip("Focus = Scene Object: the name of the object in the scene to highlight.")]
         public string sceneObjectName = "";
 
+        [Tooltip("Focus = Item: the item whose recipe paper on the table gets lit up (Barricade, Bridge, Pipe, Tile Mover...).\n" +
+                 "In the text, {item} is replaced by its name and {recipe} by what it costs (e.g. 1 Metal + 1 Wood).")]
+        public ItemDefinition item;
+
+        [Tooltip("Focus = Resource: every tile with this resource on the board gets lit up.\n" +
+                 "In the text, {resource} is replaced by its name. With 'Harvest Focused Tile', harvesting any of them goes on.")]
+        public ResourceType resource = ResourceType.Wood;
+
         [Tooltip("What the player does to go on.\n" +
                  "Click: left click anywhere.\n" +
                  "Harvest Focused Tile: harvest one of this step's tiles (other clicks do nothing).\n" +
@@ -51,6 +61,34 @@ namespace HexFluid
 
         [Tooltip("How far the camera pushes in on the target. 0 = it doesn't move, 1 = all the way.")]
         [Range(0f, 1f)] public float cameraFocus = 0.6f;
+
+        /// <summary>The board tiles this step points at (Tiles: its list; Resource: every tile with that resource).</summary>
+        public void GetFocusTiles(LevelData level, List<HexCoord> into)
+        {
+            if (focus == TutorialFocus.Tiles) { if (tiles != null) into.AddRange(tiles); }
+            else if (focus == TutorialFocus.Resource && level != null && level.tiles != null)
+                foreach (var t in level.tiles)
+                    if (t != null && t.resource == resource && resource != ResourceType.None) into.Add(t.coord);
+        }
+
+        /// <summary>The text with {item}, {recipe} and {resource} filled in.</summary>
+        public string FormattedText()
+        {
+            string s = text ?? "";
+            if (s.IndexOf('{') < 0) return s;
+            if (item != null)
+            {
+                s = s.Replace("{item}", item.DisplayName);
+                var sb = new System.Text.StringBuilder();
+                foreach (var c in item.recipe)
+                {
+                    if (sb.Length > 0) sb.Append(" + ");
+                    sb.Append(c.amount).Append(' ').Append(c.resource);
+                }
+                s = s.Replace("{recipe}", sb.ToString());
+            }
+            return s.Replace("{resource}", resource.ToString());
+        }
     }
 
     /// <summary>

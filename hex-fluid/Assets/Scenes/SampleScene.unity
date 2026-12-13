@@ -3539,8 +3539,8 @@ MonoBehaviour:
   bosses: {fileID: 0}
   bossIntro: {fileID: 731516385}
   levels:
+  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
   - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
-  - {fileID: 11400000, guid: 6dec1914b54b7f44ba2e793d46662ac5, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
   - {fileID: 11400000, guid: 595f1b883f194c84982cd328bd840290, type: 2}

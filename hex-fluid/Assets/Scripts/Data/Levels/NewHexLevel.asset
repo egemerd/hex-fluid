@@ -182,6 +182,70 @@ MonoBehaviour:
     resource: 0
     resourceAmount: 0
     customTag: 
+  - coord:
+      q: -14
+      r: 6
+    modelIndex: -1
+    role: 4
+    resource: 1
+    resourceAmount: 3
+    customTag: 
+  - coord:
+      q: -19
+      r: 9
+    modelIndex: -1
+    role: 0
+    resource: 2
+    resourceAmount: 3
+    customTag: 
+  - coord:
+      q: -15
+      r: 11
+    modelIndex: -1
+    role: 3
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -19
+      r: 12
+    modelIndex: -1
+    role: 2
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -15
+      r: 10
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -15
+      r: 7
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -19
+      r: 10
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
+  - coord:
+      q: -18
+      r: 12
+    modelIndex: -1
+    role: 0
+    resource: 0
+    resourceAmount: 0
+    customTag: 
   edges: []
   defaultTileModel: {fileID: 0}
   tileModels: []
