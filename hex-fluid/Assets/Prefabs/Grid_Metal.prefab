@@ -108,9 +108,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.HarvestedParts
   parts:
-  - {fileID: 7187035503877169858}
-  - {fileID: 8434038855394921856}
-  nameContains: Mountain
+  - {fileID: 3383183259943671714}
+  nameContains: kulce
   shrinkDuration: 0.25
 --- !u!1 &3396343585020419727
 GameObject:
@@ -500,6 +499,11 @@ PrefabInstance:
 --- !u!4 &2718111407773961496 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 92ea6278d9de8254b8e61c5be4a38a99, type: 3}
+  m_PrefabInstance: {fileID: 2464052363979172595}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &3383183259943671714 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 92ea6278d9de8254b8e61c5be4a38a99, type: 3}
   m_PrefabInstance: {fileID: 2464052363979172595}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3379246134074021858

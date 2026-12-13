@@ -18,14 +18,24 @@ namespace HexFluid
     ///   - Press Play, move the mouse over it, click.
     ///   - Hook your "start the game" logic to onClick (inspector) or Clicked (code).
     ///
-    /// It moves local Y, so parent/rotate the cube however you like.
+    /// It moves local Y (Push Direction = Local Down), or straight down in the world
+    /// (World Down) when its parent is tilted, so it always dips into the table.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PressableButton3D : MonoBehaviour
     {
         private Camera cam => GameCamera.Current;   // set once on HexBoard ('Game Camera')
 
-        [Header("Motion (local Y, world units)")]
+        public enum PushDirection
+        {
+            LocalDown,   // down the parent's own Y axis (fine when the parent isn't tilted)
+            WorldDown,   // straight down into the table, however the parent is turned
+        }
+
+        [Header("Motion")]
+        [Tooltip("Which way it dips.\nLocal Down: along the parent's Y axis.\nWorld Down: straight down, even if the parent is tilted or lying on its side (e.g. the water start button).")]
+        public PushDirection pushDirection = PushDirection.LocalDown;
+
         [Tooltip("How far it dips while hovered.")]
         public float hoverDepth = 0.05f;
 
@@ -58,12 +68,12 @@ namespace HexFluid
         /// <summary>True while the button is held down.</summary>
         public bool IsPressed { get; private set; }
 
-        private float _baseY;
+        private Vector3 _basePos;
         private bool _pressedOnThis;
 
         private void Awake()
         {
-            _baseY = transform.localPosition.y;
+            _basePos = transform.localPosition;
 
             if (GetComponent<Collider>() == null)
                 Debug.LogWarning("PressableButton3D needs a Collider to be clickable (a Cube has one).", this);
@@ -90,16 +100,23 @@ namespace HexFluid
                 IsPressed = false;
             }
 
-            // Target height for this frame.
-            float target = _baseY;
-            if (IsPressed) target -= pressDepth;
-            else if (IsHovered) target -= hoverDepth;
+            // How far down this frame.
+            float depth = IsPressed ? pressDepth : IsHovered ? hoverDepth : 0f;
 
             // Frame-rate independent ease toward the target.
             float k = 1f - Mathf.Exp(-speed * Time.deltaTime);
             Vector3 p = transform.localPosition;
-            p.y = Mathf.Lerp(p.y, target, k);
-            transform.localPosition = p;
+            if (pushDirection == PushDirection.WorldDown && transform.parent != null)
+            {
+                // World down, in the parent's space (same distance as Local Down would move).
+                Vector3 down = transform.parent.InverseTransformDirection(Vector3.down);
+                transform.localPosition = Vector3.Lerp(p, _basePos + down * depth, k);
+            }
+            else
+            {
+                p.y = Mathf.Lerp(p.y, _basePos.y - depth, k);
+                transform.localPosition = p;
+            }
         }
 
         private void DoClick()

@@ -966,6 +966,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36979a6906012df4f8919db3219b22c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PressableButton3D
+  pushDirection: 0
   hoverDepth: 0.05
   pressDepth: 0.15
   speed: 14
@@ -4174,6 +4175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36979a6906012df4f8919db3219b22c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PressableButton3D
+  pushDirection: 0
   hoverDepth: -0.05
   pressDepth: -0.15
   speed: 14
@@ -4695,6 +4697,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36979a6906012df4f8919db3219b22c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PressableButton3D
+  pushDirection: 0
   hoverDepth: 0.05
   pressDepth: 0.15
   speed: 14
@@ -7363,6 +7366,12 @@ MonoBehaviour:
   - name: Paper 3
     pieces:
     - {fileID: 341724734}
+  - name: Paper 4
+    pieces:
+    - {fileID: 1873143947}
+  - name: Paper 5
+    pieces:
+    - {fileID: 124290335}
   - name: Candle 1
     pieces:
     - {fileID: 698991765775124182}
@@ -7605,6 +7614,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36979a6906012df4f8919db3219b22c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PressableButton3D
+  pushDirection: 0
   hoverDepth: 0.05
   pressDepth: 0.15
   speed: 14
@@ -9670,6 +9680,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36979a6906012df4f8919db3219b22c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.PressableButton3D
+  pushDirection: 1
   hoverDepth: 0.05
   pressDepth: 0.15
   speed: 14
