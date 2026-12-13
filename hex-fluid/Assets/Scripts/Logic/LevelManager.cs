@@ -38,6 +38,9 @@ namespace HexFluid
         [Tooltip("Runs the boss of boss levels. Added to this object automatically if the scene has none.")]
         public BossDirector bosses;
 
+        [Tooltip("Cut-scene played when the game moves on to a boss level (table away, the boss arrives). Optional; auto-found.")]
+        public BossIntro bossIntro;
+
         [Header("Levels")]
         [Tooltip("Levels in play order. Mark a level as a boss level on the level asset itself (Is Boss + Boss).")]
         public List<LevelData> levels = new List<LevelData>();
@@ -103,6 +106,8 @@ namespace HexFluid
             if (crafting == null) crafting = FindFirstObjectByType<ItemCrafting>();
             if (bosses == null) bosses = FindFirstObjectByType<BossDirector>();
             if (bosses == null) bosses = gameObject.AddComponent<BossDirector>();
+            if (bossIntro == null) bossIntro = FindFirstObjectByType<BossIntro>();
+            if (bossIntro != null && bossIntro.bosses == null) bossIntro.bosses = bosses;
 
             // Hand the board its first level before anything Starts, so it builds
             // that one (once) instead of whatever is assigned on it in the scene.
@@ -151,14 +156,24 @@ namespace HexFluid
 
             if (_advance != null) StopCoroutine(_advance);
             _advance = null;
+            if (bossIntro != null) bossIntro.Cancel();   // a load mid-intro wins
 
+            bool sameLevel = index == CurrentIndex && board.Level != null;
             CurrentIndex = index;
             if (resetInventoryEachLevel)
             {
                 if (inventory != null) inventory.Clear();
                 if (crafting != null) crafting.Clear();
             }
-            board.LoadLevel(levels[index]);   // board despawns the old tiles, builds the new ones, fires LevelLoaded
+
+            LevelData next = levels[index];
+            if (bossIntro != null && bossIntro.ShouldPlay(next, sameLevel))
+            {
+                // Table away, the boss arrives, table back; then the level drops in.
+                bossIntro.Play(next, () => { if (CurrentLevel == next) board.LoadLevel(next); });
+                return;
+            }
+            board.LoadLevel(next);   // board despawns the old tiles, builds the new ones, fires LevelLoaded
         }
 
         public void NextLevel()

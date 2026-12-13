@@ -432,6 +432,37 @@ Transform:
   - {fileID: 304962937}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &153204479
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 153204480}
+  m_Layer: 0
+  m_Name: Start Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &153204480
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153204479}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.20000002, y: 5.6000004, z: -22.93}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785645324}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &158763550
 GameObject:
   m_ObjectHideFlags: 0
@@ -1140,7 +1171,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3405a6ae6b5016b45952c50fcfa3f28f, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3218,6 +3249,7 @@ GameObject:
   - component: {fileID: 731516382}
   - component: {fileID: 731516383}
   - component: {fileID: 731516384}
+  - component: {fileID: 731516385}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -3505,9 +3537,10 @@ MonoBehaviour:
   inventory: {fileID: 0}
   crafting: {fileID: 0}
   bosses: {fileID: 0}
+  bossIntro: {fileID: 731516385}
   levels:
-  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
   - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
+  - {fileID: 11400000, guid: 6dec1914b54b7f44ba2e793d46662ac5, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
   - {fileID: 11400000, guid: 595f1b883f194c84982cd328bd840290, type: 2}
@@ -3692,6 +3725,105 @@ MonoBehaviour:
   liftSound: {fileID: 0}
   landSound: {fileID: 0}
   putBackSound: {fileID: 0}
+--- !u!114 &731516385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ab53949c2df96e47a184a22031b63ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.BossIntro
+  board: {fileID: 731516367}
+  bosses: {fileID: 0}
+  playOnRestart: 0
+  table: {fileID: 363009109}
+  tableProps:
+  - {fileID: 827512922}
+  - {fileID: 23931229}
+  - {fileID: 1625140921}
+  propRiseHeight: 30
+  propRiseDuration: 0.5
+  propDropDuration: 0.8
+  propStagger: 0.2
+  tableRiseHeight: 45
+  tableRiseDuration: 0.9
+  tableDropDuration: 1.1
+  pauseAfterTable: 0.35
+  lookDuration: 1.1
+  lookBackDuration: 0.9
+  lookTarget: {fileID: 0}
+  aimOffset: {x: 0, y: 0, z: 0}
+  followBoss: 0.5
+  spawnBehind: 30
+  appearDelay: 0.3
+  appearDuration: 0.4
+  approachDuration: 3.5
+  approachCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  stepHeight: 0
+  stepRate: 2
+  holdOnBoss: 1.2
+  maxShake: 2.2
+  shakeGrowth:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 2
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  shakeFrequency: 22
+  arrivalKick: 3
+  arrivalKickDuration: 0.6
+  levelOverlap: 0.3
+  propsRiseSound: {fileID: 0}
+  tableRiseSound: {fileID: 0}
+  bossAppearSound: {fileID: 0}
+  approachLoop: {fileID: 0}
+  bossArriveSound: {fileID: 0}
+  tableDropSound: {fileID: 0}
 --- !u!1 &763400177
 GameObject:
   m_ObjectHideFlags: 0
@@ -6305,6 +6437,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 23931229}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1309099502
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1309099503}
+  m_Layer: 0
+  m_Name: Arrival Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1309099503
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1309099502}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.20000002, y: 5.6000004, z: 15.609999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785645324}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1321490003
 GameObject:
   m_ObjectHideFlags: 0
@@ -7653,6 +7816,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1548277c22a1d724e9dec7576c3f3b1f, type: 3}
   m_PrefabInstance: {fileID: 675590248}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1487199049
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1487199050}
+  m_Layer: 0
+  m_Name: Look Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1487199050
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1487199049}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.70000005, y: 28.6, z: 16.109999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785645324}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1555905538
 GameObject:
   m_ObjectHideFlags: 0
@@ -8284,6 +8478,59 @@ Transform:
   - {fileID: 1853933962}
   - {fileID: 158763554}
   - {fileID: 610747114}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1785645322
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1785645324}
+  - component: {fileID: 1785645323}
+  m_Layer: 0
+  m_Name: Jester Stage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1785645323
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785645322}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00cb9f80c3fb6f94ca33ffd05f87ceb9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.BossStage
+  boss: {fileID: 1006914825055347294, guid: f0af356ac3761fe49bddbba647e35d2f, type: 3}
+  startPoint: {fileID: 153204480}
+  arrivalPoint: {fileID: 1309099503}
+  lookPoint: {fileID: 1487199050}
+  lookFieldOfView: 75
+  gizmoColor: {r: 1, g: 0.35, b: 0.2, a: 1}
+--- !u!4 &1785645324
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785645322}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.4, y: -19, z: -41.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 153204480}
+  - {fileID: 1309099503}
+  - {fileID: 1487199050}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1797041707
@@ -10848,3 +11095,4 @@ SceneRoots:
   - {fileID: 192952461}
   - {fileID: 219327421}
   - {fileID: 332426849}
+  - {fileID: 1785645324}

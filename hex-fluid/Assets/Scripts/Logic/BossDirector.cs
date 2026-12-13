@@ -29,7 +29,8 @@ namespace HexFluid
         public LevelManager levels;
 
         [Header("Spawn")]
-        [Tooltip("Where the boss prefab appears (it's parented here). Empty = at the prefab's own position in the world.")]
+        [Tooltip("Fallback for bosses without a BossStage in the scene: where the boss stands (it's parented here). " +
+                 "Empty = at the prefab's own position. Per boss, use a BossStage instead (start + arrival point).")]
         public Transform spawnPoint;
 
         /// <summary>The boss of the level being played, or null on a normal level.</summary>
@@ -71,6 +72,7 @@ namespace HexFluid
             if (harvester != null) harvester.Harvested -= OnHarvested;
             if (items != null) { items.ItemPlaced -= OnItemPlaced; items.ItemRemoved -= OnItemRemoved; }
             EndBoss();
+            DiscardStaged();
         }
 
         // ---- Lifecycle ---------------------------------------------------------
@@ -91,15 +93,78 @@ namespace HexFluid
 
         private void StartBoss(LevelData level)
         {
-            BossBehaviour boss = spawnPoint != null
-                ? Instantiate(level.boss, spawnPoint.position, spawnPoint.rotation, spawnPoint)
-                : Instantiate(level.boss);
+            BossBehaviour boss;
+            if (_staged != null && _stagedPrefab == level.boss)
+            {
+                boss = _staged;                               // already on stage from the intro
+                _staged = null;
+                _stagedPrefab = null;
+                boss.gameObject.SetActive(true);
+                ResetToSpawn(boss, level.boss);
+            }
+            else
+            {
+                DiscardStaged();
+                boss = Spawn(level.boss);
+            }
             boss.name = $"Boss: {boss.DisplayName}";
             ActiveBoss = boss;
 
             Sfx.Play(boss.introSound);
             boss.Begin(new BossContext(level, board, water, items, harvester, inventory, crafting, levels, this));
             BossStarted?.Invoke(boss);
+        }
+
+        // ---- Intro staging -----------------------------------------------------
+
+        private BossBehaviour _staged;          // spawned early by a cut-scene (BossIntro), not started yet
+        private BossBehaviour _stagedPrefab;
+
+        /// <summary>
+        /// Spawns the boss of 'level' at its spawn place WITHOUT starting it, for a
+        /// cut-scene to show (BossIntro). When that level is then built, this same
+        /// object becomes the active boss (put back on its spawn place) instead of a
+        /// new one. Returns null if the level has no boss.
+        /// </summary>
+        public BossBehaviour StageBoss(LevelData level)
+        {
+            DiscardStaged();
+            if (level == null || level.boss == null) return null;
+            _stagedPrefab = level.boss;
+            _staged = Spawn(level.boss);
+            _staged.name = $"Boss: {_staged.DisplayName} (intro)";
+            return _staged;
+        }
+
+        /// <summary>Removes a staged boss that never got started (the intro was cancelled).</summary>
+        public void DiscardStaged()
+        {
+            if (_staged != null) Destroy(_staged.gameObject);
+            _staged = null;
+            _stagedPrefab = null;
+        }
+
+        /// <summary>
+        /// Spawns a boss where it stands during its level: its BossStage's Arrival Point
+        /// if the scene has one for it, else 'Spawn Point', else the prefab's own position.
+        /// </summary>
+        private BossBehaviour Spawn(BossBehaviour prefab)
+        {
+            var stage = BossStage.For(prefab);
+            if (stage != null && stage.arrivalPoint != null)
+                return Instantiate(prefab, stage.arrivalPoint.position, stage.arrivalPoint.rotation);
+            return spawnPoint != null
+                ? Instantiate(prefab, spawnPoint.position, spawnPoint.rotation, spawnPoint)
+                : Instantiate(prefab);
+        }
+
+        private void ResetToSpawn(BossBehaviour boss, BossBehaviour prefab)
+        {
+            var stage = BossStage.For(prefab);
+            if (stage != null && stage.arrivalPoint != null) boss.transform.SetPositionAndRotation(stage.arrivalPoint.position, stage.arrivalPoint.rotation);
+            else if (spawnPoint != null) boss.transform.SetPositionAndRotation(spawnPoint.position, spawnPoint.rotation);
+            else boss.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
+            boss.transform.localScale = prefab.transform.localScale;
         }
 
         /// <summary>Ends and removes the current boss. Safe to call when there is none.</summary>

@@ -148,6 +148,20 @@ namespace HexFluid
                 Build();
         }
 
+        /// <summary>
+        /// Sends the current level's tiles flying up and unloads it, WITHOUT building
+        /// another one (the board is empty until the next LoadLevel / Build). Used by
+        /// cut-scenes such as the boss intro. Returns how long until the last tile is gone.
+        /// </summary>
+        public float Despawn()
+        {
+            if (IsChangingLevel || Level == null) return 0f;
+            float wait = Application.isPlaying && _tileObjects.Count > 0 ? RiseOut() : 0f;
+            if (wait <= 0f) Clear();
+            LevelUnloading?.Invoke();
+            return wait;
+        }
+
         private IEnumerator ChangeLevel()
         {
             IsChangingLevel = true;
