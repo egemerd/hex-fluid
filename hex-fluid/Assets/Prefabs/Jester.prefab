@@ -389,7 +389,7 @@ MonoBehaviour:
     impactSound: {fileID: 0}
     returnSound: {fileID: 0}
     blockInput: 1
-  startShift: 1
+  startShift: 0
   shiftPerMove: 1
   countHarvests: 1
   countItemPlacements: 1

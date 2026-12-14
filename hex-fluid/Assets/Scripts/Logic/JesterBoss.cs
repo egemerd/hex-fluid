@@ -11,12 +11,13 @@ namespace HexFluid
     ///
     /// While planning, each Boss Tile has:
     ///   - a thin glowing outline round its hex, in its own colour (it stays put);
-    ///   - a hex-shaped column of light rising from it, in the colour of the Boss Tile it
-    ///     will move to. So: "a tile with a teal light goes to the teal-outlined tile".
+    ///   - a hex-shaped column of light rising from it, in the colour of the Boss Tile that
+    ///     will come here. So: "the teal light stands where the teal-outlined tile will go".
     /// Every move the player makes (a harvest, an item placed, a Tile Mover move) turns
     /// the swap one more place round: the light columns sink, change colour and rise again.
-    /// With no moves the swap is 'Start Shift' places: with 1, the 1st picked tile goes
-    /// to the last one's spot, the 2nd to the 1st's, and so on.
+    /// With no moves the swap is 'Start Shift' places. With 0 (the default) nothing moves
+    /// until the first move: every light starts in its own tile's colour. With 1, the 1st
+    /// picked tile goes to the last one's spot, the 2nd to the 1st's, and so on.
     ///
     /// On Start: the camera whips round to the Jester (the flood waits), his face wheel
     /// spins fast, slows down and stops on a random face, then the tiles swap while the
@@ -47,8 +48,8 @@ namespace HexFluid
         public BossCameraLook cameraLook = new BossCameraLook();
 
         [Header("Swapping tiles")]
-        [Tooltip("How many places round the tiles move with no moves made. 1 = the 1st picked goes to the last one's spot, the 2nd to the 1st's...")]
-        public int startShift = 1;
+        [Tooltip("How many places round the tiles move with no moves made. 0 = they all stay put until the first move. 1 = the 1st picked goes to the last one's spot, the 2nd to the 1st's...")]
+        public int startShift = 0;
 
         [Tooltip("Places added to the swap by each move the player makes.")]
         public int shiftPerMove = 1;
@@ -63,7 +64,7 @@ namespace HexFluid
         public SoundSO moveCountedSound;
 
         [Header("Markers")]
-        [Tooltip("Colour of each Boss Tile, by the order they were picked: its outline, and the light column of every tile that will move onto it. Empty = a built-in set.")]
+        [Tooltip("Colour of each Boss Tile, by the order they were picked: its outline, and the light column on the spot it will move to. Empty = a built-in set.")]
         public List<Color> tileColors = new List<Color>(DefaultTileColors);
 
         [Tooltip("How far above the tile's top the markers sit.")]
@@ -89,7 +90,7 @@ namespace HexFluid
         [Tooltip("A dark edge round the outline so it reads on light tiles too, without glowing. 0 = none.")]
         [Range(0f, 1f)] public float outlineShade = 0.6f;
 
-        [Header("Light column (colour of the Boss Tile it moves to)")]
+        [Header("Light column (colour of the Boss Tile that comes here)")]
         [Tooltip("Column size as a fraction of the hex size (1 = the same as the tile).")]
         public float beamRadius = 0.9f;
 
@@ -395,7 +396,7 @@ namespace HexFluid
             for (int i = 0; i < _spots.Count; i++)
             {
                 var m = new SpotMarker { own = ColorOf(i), phase = i * 1.7f };
-                m.shown = m.next = ColorOf(DestinationOf(i));          // the colour of where this tile goes
+                m.shown = m.next = ColorOf(ArrivingAt(i));             // the colour of the tile that comes here
 
                 m.root = new GameObject($"Boss Tile {i + 1}").transform;
                 m.root.SetParent(_markerRoot, false);
@@ -417,13 +418,13 @@ namespace HexFluid
             ApplyAll(0f);
         }
 
-        /// <summary>After a move: every column sinks, takes the colour of its tile's new destination, and rises again.</summary>
+        /// <summary>After a move: every column sinks, takes the colour of the tile that now comes here, and rises again.</summary>
         private void RetargetBeams()
         {
             for (int i = 0; i < _markers.Count; i++)
             {
                 var m = _markers[i];
-                Color c = ColorOf(DestinationOf(i));
+                Color c = ColorOf(ArrivingAt(i));
                 m.next = c;
                 m.sinking = true;                 // change it even if it's the same colour: the bounce says "the swap moved"
             }

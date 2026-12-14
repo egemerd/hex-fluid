@@ -3540,8 +3540,8 @@ MonoBehaviour:
   bosses: {fileID: 0}
   bossIntro: {fileID: 731516385}
   levels:
-  - {fileID: 11400000, guid: e18a9f7b9109dac4d9a17155ac73d7b9, type: 2}
-  - {fileID: 11400000, guid: b9b1adcaad83f914f93a887594173bb8, type: 2}
+  - {fileID: 11400000, guid: cc871f03e7284aa4faf610c921b05aaa, type: 2}
+  - {fileID: 11400000, guid: 3fc01af323ad387438b8288c377e362c, type: 2}
   - {fileID: 11400000, guid: 5b56b53ad972a154eb986a8802072a65, type: 2}
   - {fileID: 11400000, guid: 2a5cbfafc3630514db372f1218ccdc43, type: 2}
   - {fileID: 11400000, guid: 595f1b883f194c84982cd328bd840290, type: 2}
@@ -3553,6 +3553,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6788a1166bb9120449f4e0b6fe15ea2a, type: 2}
   - {fileID: 11400000, guid: 4048c1d0afbf56b46acbfaf10b1cdae5, type: 2}
   - {fileID: 11400000, guid: 8503f286951dbf54294b3f811dc03cb5, type: 2}
+  - {fileID: 11400000, guid: cc871f03e7284aa4faf610c921b05aaa, type: 2}
   startLevel: 0
   autoAdvanceOnWin: 1
   nextLevelDelay: 1

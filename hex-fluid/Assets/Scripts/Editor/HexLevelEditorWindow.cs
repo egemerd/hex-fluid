@@ -472,13 +472,24 @@ namespace HexFluid.EditorTools
             return JesterBoss.DefaultTileColors[i % JesterBoss.DefaultTileColors.Length];
         }
 
-        private int BossStartShift() => level.boss is JesterBoss j ? j.startShift : 1;
+        /// <summary>How many places round the swap goes after the previewed number of moves.</summary>
+        private int BossPreviewShift()
+        {
+            var j = level.boss as JesterBoss;
+            int start = j != null ? j.startShift : 0;
+            int perMove = j != null ? j.shiftPerMove : 1;
+            return start + _bossPreviewMoves * perMove;
+        }
+
+        private int _bossPreviewMoves = 1;
 
         private void DrawBossTileControls()
         {
             var list = level.bossTiles;
             EditorGUILayout.LabelField("Click tiles in the order you want them. Click a picked tile again to take it out.", EditorStyles.wordWrappedLabel);
-            EditorGUILayout.LabelField("Outline = the tile's own colour. Filled middle = the colour of the Boss Tile it moves to ('1→4': tile 1 goes to tile 4's spot), with no moves made yet; in the game this is a column of light. Every move turns the swap one more place round.", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField("Outline = the tile's own colour. Filled middle = the colour of the Boss Tile that comes here ('←4': tile 4 lands here); in the game this is a column of light. At the start every tile stays put; every move turns the swap one more place round.", EditorStyles.wordWrappedMiniLabel);
+            _bossPreviewMoves = EditorGUILayout.IntSlider(new GUIContent("Preview after moves", "Show the swap as it would be after this many moves."),
+                                                          _bossPreviewMoves, 0, Mathf.Max(1, list.Count - 1));
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField($"Picked: {list.Count}", GUILayout.Width(80));
@@ -513,24 +524,25 @@ namespace HexFluid.EditorTools
 
         /// <summary>
         /// Each Boss Tile, like in the game: an outline in its own colour, and the middle filled
-        /// with the colour of the Boss Tile it moves to ("1 -> 4": tile 1 goes to tile 4's spot).
+        /// with the colour of the Boss Tile that comes here ("←4": tile 4 lands here), as it is after
+        /// the 'Preview after moves' number of moves.
         /// </summary>
         private void DrawBossTileOverlay()
         {
             var list = level.bossTiles;
             int n = list.Count;
             if (n == 0) return;
-            int shift = BossStartShift();
+            int shift = BossPreviewShift();
             bool full = mode == PaintMode.BossTiles;
 
             for (int i = 0; i < n; i++)
             {
                 Vector2 p = HexToScreen(list[i]);
                 if (!_canvasRect.Contains(p)) continue;
-                int dest = (((i - shift) % n) + n) % n;
+                int arriving = (((i + shift) % n) + n) % n;   // same as JesterBoss.ArrivingAt
 
-                // The light column: the colour of where it goes.
-                Color c = BossTileColor(dest);
+                // The light column: the colour of the tile that comes here.
+                Color c = BossTileColor(arriving);
                 Handles.color = new Color(c.r, c.g, c.b, full ? 0.75f : 0.5f);
                 var hex = new Vector3[6];
                 for (int k = 0; k < 6; k++)
@@ -544,7 +556,7 @@ namespace HexFluid.EditorTools
 
                 var st = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = full ? 12 : 10 };
                 st.normal.textColor = Color.white;
-                GUI.Label(new Rect(p.x - 24, p.y - 9, 48, 18), $"{i + 1}→{dest + 1}", st);   // this tile -> where it goes
+                GUI.Label(new Rect(p.x - 24, p.y - 9, 48, 18), arriving == i ? $"{i + 1}" : $"{i + 1} ←{arriving + 1}", st);   // this tile, and who comes here
             }
         }
 
