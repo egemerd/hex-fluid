@@ -463,7 +463,7 @@ namespace HexFluid.EditorTools
         // the 1st's...).
         // ---------------------------------------------------------------
 
-        /// <summary>Ring colours: the level's Jester's own, else the built-in set.</summary>
+        /// <summary>Boss Tile colours: the level's Jester's own, else the built-in set.</summary>
         private Color BossTileColor(int i)
         {
             var jester = level.boss as JesterBoss;
@@ -478,7 +478,7 @@ namespace HexFluid.EditorTools
         {
             var list = level.bossTiles;
             EditorGUILayout.LabelField("Click tiles in the order you want them. Click a picked tile again to take it out.", EditorStyles.wordWrappedLabel);
-            EditorGUILayout.LabelField("Inner ring = the tile's colour. Outer ring = the colour of the spot it moves to (with no moves made yet; every move turns it one more place).", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField("Outline = the tile's own colour. Filled middle = the colour of the Boss Tile it moves to ('1→4': tile 1 goes to tile 4's spot), with no moves made yet; in the game this is a column of light. Every move turns the swap one more place round.", EditorStyles.wordWrappedMiniLabel);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField($"Picked: {list.Count}", GUILayout.Width(80));
@@ -511,7 +511,10 @@ namespace HexFluid.EditorTools
             EditorUtility.SetDirty(level);
         }
 
-        /// <summary>Each Boss Tile: its own colour inside, where it goes outside, its number, and an arrow to its destination.</summary>
+        /// <summary>
+        /// Each Boss Tile, like in the game: an outline in its own colour, and the middle filled
+        /// with the colour of the Boss Tile it moves to ("1 -> 4": tile 1 goes to tile 4's spot).
+        /// </summary>
         private void DrawBossTileOverlay()
         {
             var list = level.bossTiles;
@@ -525,23 +528,23 @@ namespace HexFluid.EditorTools
                 Vector2 p = HexToScreen(list[i]);
                 if (!_canvasRect.Contains(p)) continue;
                 int dest = (((i - shift) % n) + n) % n;
-                DrawHexOutline(p, cellSize * 0.98f, BossTileColor(dest), full ? 5f : 3f);   // outer: where it goes
-                DrawHexOutline(p, cellSize * 0.80f, BossTileColor(i), full ? 5f : 3f);      // inner: its own
 
-                var st = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = full ? 14 : 11 };
-                st.normal.textColor = Color.black;
-                GUI.Label(new Rect(p.x - 12, p.y - 26, 24, 18), (i + 1).ToString(), st);
-
-                if (full && n > 1 && dest != i)
+                // The light column: the colour of where it goes.
+                Color c = BossTileColor(dest);
+                Handles.color = new Color(c.r, c.g, c.b, full ? 0.75f : 0.5f);
+                var hex = new Vector3[6];
+                for (int k = 0; k < 6; k++)
                 {
-                    Vector2 q = HexToScreen(list[dest]);
-                    Vector2 dir = (q - p).normalized;
-                    Vector2 a = p + dir * cellSize * 0.45f, b = q - dir * cellSize * 0.45f;
-                    Handles.color = BossTileColor(i);
-                    Handles.DrawAAPolyLine(3f, a, b);
-                    Vector2 side = new Vector2(-dir.y, dir.x) * 5f;
-                    Handles.DrawAAConvexPolygon(b, b - dir * 10f + side, b - dir * 10f - side);
+                    float ang = Mathf.Deg2Rad * (60 * k);
+                    hex[k] = new Vector3(p.x + cellSize * 0.55f * Mathf.Cos(ang), p.y + cellSize * 0.55f * Mathf.Sin(ang), 0f);
                 }
+                Handles.DrawAAConvexPolygon(hex);
+
+                DrawHexOutline(p, cellSize * 0.92f, BossTileColor(i), full ? 4f : 3f);      // its own colour
+
+                var st = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = full ? 12 : 10 };
+                st.normal.textColor = Color.white;
+                GUI.Label(new Rect(p.x - 24, p.y - 9, 48, 18), $"{i + 1}→{dest + 1}", st);   // this tile -> where it goes
             }
         }
 

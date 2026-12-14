@@ -9,13 +9,14 @@ namespace HexFluid
     /// The Jester. The level's Boss Tiles (picked in order in the Level Editor, Boss tab)
     /// get swapped round when the player presses Start.
     ///
-    /// While planning:
-    ///   - each Boss Tile has two coloured rings: the inner one is its own colour, the
-    ///     outer one is the colour of the spot its tile will move to;
-    ///   - every move the player makes (a harvest, an item placed, a Tile Mover move)
-    ///     turns the swap one more place round, so the outer rings change colour.
-    ///   With no moves the swap is 'Start Shift' places: with 1, the 1st picked tile goes
-    ///   to the last one's spot, the 2nd to the 1st's, and so on.
+    /// While planning, each Boss Tile has:
+    ///   - a thin glowing outline round its hex, in its own colour (it stays put);
+    ///   - a hex-shaped column of light rising from it, in the colour of the Boss Tile it
+    ///     will move to. So: "a tile with a teal light goes to the teal-outlined tile".
+    /// Every move the player makes (a harvest, an item placed, a Tile Mover move) turns
+    /// the swap one more place round: the light columns sink, change colour and rise again.
+    /// With no moves the swap is 'Start Shift' places: with 1, the 1st picked tile goes
+    /// to the last one's spot, the 2nd to the 1st's, and so on.
     ///
     /// On Start: the camera whips round to the Jester (the flood waits), his face wheel
     /// spins fast, slows down and stops on a random face, then the tiles swap while the
@@ -26,17 +27,19 @@ namespace HexFluid
     /// </summary>
     public class JesterBoss : BossBehaviour
     {
-        /// <summary>Ring colours by pick order, used when 'Tile Colors' is empty (also by the Level Editor).</summary>
+        /// <summary>Colours by pick order, used when 'Tile Colors' is empty (also by the Level Editor).
+        /// Dull, cold, faded tones for the gloomy table (no neon), ordered so the first ones
+        /// tell apart most easily under the warm light.</summary>
         public static readonly Color[] DefaultTileColors =
         {
-            new Color(0.95f, 0.25f, 0.25f),   // red
-            new Color(0.25f, 0.55f, 1f),      // blue
-            new Color(1f, 0.85f, 0.2f),       // yellow
-            new Color(0.3f, 0.9f, 0.4f),      // green
-            new Color(0.75f, 0.35f, 1f),      // purple
-            new Color(1f, 0.55f, 0.15f),      // orange
-            new Color(0.2f, 0.9f, 0.9f),      // cyan
-            new Color(1f, 0.45f, 0.75f),      // pink
+            new Color(0.78f, 0.62f, 0.30f),   // tarnished brass
+            new Color(0.30f, 0.62f, 0.62f),   // verdigris
+            new Color(0.50f, 0.42f, 0.72f),   // faded lavender
+            new Color(0.42f, 0.62f, 0.34f),   // moss
+            new Color(0.38f, 0.52f, 0.76f),   // steel blue
+            new Color(0.66f, 0.34f, 0.38f),   // dried rose
+            new Color(0.70f, 0.44f, 0.28f),   // rust
+            new Color(0.58f, 0.40f, 0.56f),   // ash plum
         };
 
         [Header("Jester")]
@@ -56,24 +59,57 @@ namespace HexFluid
         [Tooltip("Moving a tile with the Tile Mover.")]
         public bool countTileMoves = true;
 
-        [Tooltip("Played when a move turns the swap round (the outer rings change). Optional.")]
+        [Tooltip("Played when a move turns the swap round (the light columns change). Optional.")]
         public SoundSO moveCountedSound;
 
-        [Header("Rings")]
-        [Tooltip("Colour of each Boss Tile, by the order they were picked. Empty = a built-in set.")]
+        [Header("Markers")]
+        [Tooltip("Colour of each Boss Tile, by the order they were picked: its outline, and the light column of every tile that will move onto it. Empty = a built-in set.")]
         public List<Color> tileColors = new List<Color>(DefaultTileColors);
 
-        [Tooltip("Inner ring (the tile's own colour), as fractions of the hex size: from, to.")]
-        public Vector2 innerRing = new Vector2(0.62f, 0.76f);
+        [Tooltip("How far above the tile's top the markers sit.")]
+        public float markerLift = 0.03f;
 
-        [Tooltip("Outer ring (the colour of where it goes), as fractions of the hex size: from, to.")]
-        public Vector2 outerRing = new Vector2(0.80f, 0.95f);
+        [Tooltip("How long markers take to fade in when the board lands.")]
+        [Min(0.01f)] public float markerFadeDuration = 0.5f;
 
-        [Tooltip("How far above the tile's top the rings float.")]
-        public float ringLift = 0.03f;
+        [Tooltip("Markers breathe gently: how much (0 = steady) and how fast.")]
+        [Range(0f, 0.5f)] public float pulseAmount = 0.06f;
+        public float pulseSpeed = 1f;
 
-        [Tooltip("How long a ring takes to show / change colour.")]
-        [Min(0.01f)] public float ringAnimDuration = 0.3f;
+        [Header("Outline (the tile's own colour)")]
+        [Tooltip("Where the bright line of the outline sits, as a fraction of the hex size (1 = the hex's corners).")]
+        public float outlineRadius = 0.97f;
+
+        [Tooltip("How far the soft glow spreads either side of the line, as a fraction of the hex size.")]
+        [Min(0.01f)] public float outlineGlow = 0.12f;
+
+        [Tooltip("Outline brightness. Over 1 = a little glow (bloom).")]
+        [Min(0f)] public float outlineIntensity = 1f;
+
+        [Tooltip("A dark edge round the outline so it reads on light tiles too, without glowing. 0 = none.")]
+        [Range(0f, 1f)] public float outlineShade = 0.6f;
+
+        [Header("Light column (colour of the Boss Tile it moves to)")]
+        [Tooltip("Column size as a fraction of the hex size (1 = the same as the tile).")]
+        public float beamRadius = 0.9f;
+
+        [Tooltip("Column height, as a fraction of the hex size.")]
+        [Min(0.1f)] public float beamHeight = 2.4f;
+
+        [Tooltip("How solid the column is (1 = as strong as it gets).")]
+        [Range(0f, 1f)] public float beamIntensity = 1f;
+
+        [Tooltip("How solid the pool of light on the tile under the column is.")]
+        [Range(0f, 1f)] public float poolIntensity = 0.8f;
+
+        [Tooltip("Colour brightness of the column and pool. Over 1 = a little glow (bloom) on top.")]
+        [Min(0f)] public float beamGlow = 1f;
+
+        [Tooltip("Specks of light drifting up inside the column, per second. 0 = none.")]
+        [Min(0f)] public float motesPerSecond = 2.5f;
+
+        [Tooltip("When a move changes a column: seconds to sink, then seconds to rise again in its new colour.")]
+        public Vector2 beamChangeTimes = new Vector2(0.15f, 0.45f);
 
         [Header("Face wheel")]
         [Tooltip("The face wheel that spins. Empty = the active child named 'face'.")]
@@ -121,23 +157,30 @@ namespace HexFluid
         public IReadOnlyList<HexCoord> Spots => _spots;
 
         private readonly List<HexCoord> _spots = new List<HexCoord>();
-        private Coroutine _look, _ringsIn;
+        private Coroutine _look, _markersIn;
         private bool _swapped;
         private Quaternion _facesRest;
         private bool _facesRestSaved;
 
-        // Rings
-        private Transform _ringRoot;
-        private readonly List<Ring> _inner = new List<Ring>(), _outer = new List<Ring>();
-        private Mesh _innerMesh, _outerMesh;
+        // Markers
+        private Transform _markerRoot;
+        private readonly List<SpotMarker> _markers = new List<SpotMarker>();
+        private Mesh _outlineMesh, _shadeMesh, _beamMesh, _poolMesh;
+        private float _fade;
 
-        private class Ring
+        /// <summary>Everything on one Boss Tile spot.</summary>
+        private class SpotMarker
         {
-            public MeshRenderer renderer;
-            public MaterialPropertyBlock block = new MaterialPropertyBlock();
-            public Color from, to;
-            public float t = 1f;   // colour blend 0..1
-            public float pop;      // 1 right after a change, fades to 0
+            public Transform root;
+            public MeshRenderer outline, shade, beam, pool;
+            public ParticleSystem motes;
+            public readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+            public Color own;                 // outline colour
+            public Color shown, next;         // column colour now / after the change under way
+            public float rise = 1f;           // column height 0..1
+            public bool sinking;              // going down to change colour
+            public float riseT = 1f;          // 0..1 through the rise
+            public float phase;               // so they don't all breathe together
         }
 
         // =====================================================================
@@ -157,23 +200,25 @@ namespace HexFluid
             FindFaces();
             AimCameraAtFaces();
             if (Context.Board != null) Context.Board.TileMoved += OnTileMoved;
-            _ringsIn = StartCoroutine(ShowRingsWhenLanded());
+            _markersIn = StartCoroutine(ShowMarkersWhenLanded());
         }
 
         protected override void OnBossEnd()
         {
             StopLook();
             if (Context != null && Context.Board != null) Context.Board.TileMoved -= OnTileMoved;
-            DestroyRings();
+            DestroyMarkers();
         }
 
         private void OnDisable() => StopLook();
 
         private void OnDestroy()
         {
-            DestroyRings();
-            if (_innerMesh != null) Destroy(_innerMesh);
-            if (_outerMesh != null) Destroy(_outerMesh);
+            DestroyMarkers();
+            if (_outlineMesh != null) Destroy(_outlineMesh);
+            if (_shadeMesh != null) Destroy(_shadeMesh);
+            if (_beamMesh != null) Destroy(_beamMesh);
+            if (_poolMesh != null) Destroy(_poolMesh);
         }
 
         // ---- Moves -------------------------------------------------------------
@@ -198,7 +243,7 @@ namespace HexFluid
             if (_swapped || (Context.Water != null && Context.Water.Running)) return;   // the swap is done / under way
             Moves++;
             if (_spots.Count > 1) Sfx.Play(moveCountedSound);
-            RefreshRings(true);
+            RetargetBeams();
         }
 
         /// <summary>How many places round the swap goes right now.</summary>
@@ -210,6 +255,14 @@ namespace HexFluid
             int n = _spots.Count;
             if (n == 0) return i;
             return (((i - Shift) % n) + n) % n;
+        }
+
+        /// <summary>The spot whose tile lands on spot 'k' (the reverse of DestinationOf).</summary>
+        public int ArrivingAt(int k)
+        {
+            int n = _spots.Count;
+            if (n == 0) return k;
+            return (((k + Shift) % n) + n) % n;
         }
 
         // =====================================================================
@@ -256,8 +309,9 @@ namespace HexFluid
         private void SwapTiles()
         {
             _swapped = true;
+            DestroyMarkers();
             var board = Context.Board;
-            if (board == null || _spots.Count < 2) { HideRings(); return; }
+            if (board == null || _spots.Count < 2) return;
 
             var to = new List<HexCoord>(_spots.Count);
             for (int i = 0; i < _spots.Count; i++) to.Add(_spots[DestinationOf(i)]);
@@ -268,7 +322,6 @@ namespace HexFluid
                 var water = Context.Water;
                 if (water != null && water.Running) water.StartSimulation();   // re-plan on the swapped board (still paused by the look)
             }
-            HideRings();
         }
 
         private void FindFaces()
@@ -303,7 +356,7 @@ namespace HexFluid
         }
 
         // =====================================================================
-        // Rings
+        // Markers: an outline per tile, a light column where each tile will land
         // =====================================================================
 
         private Color ColorOf(int i)
@@ -312,7 +365,7 @@ namespace HexFluid
             return list[i % list.Count];
         }
 
-        private IEnumerator ShowRingsWhenLanded()
+        private IEnumerator ShowMarkersWhenLanded()
         {
             if (_spots.Count == 0) yield break;
             var board = Context.Board;
@@ -320,97 +373,149 @@ namespace HexFluid
             for (float t = 0f; t < 8f && board != null && board.GetComponentInChildren<TileDropAnimator>() != null; t += Time.deltaTime)
                 yield return null;
             if (board == null || board.Level == null || _swapped) yield break;
-            BuildRings();
+            BuildMarkers();
         }
 
-        private void BuildRings()
+        private void BuildMarkers()
         {
-            DestroyRings();
+            DestroyMarkers();
             var board = Context.Board;
             float hs = board.Level.hexSize;
-            _innerMesh = HexRing(hs * innerRing.x, hs * innerRing.y, "Jester Ring Inner");
-            _outerMesh = HexRing(hs * outerRing.x, hs * outerRing.y, "Jester Ring Outer");
+            _markerRoot = new GameObject("Jester Markers").transform;
+            _markerRoot.SetParent(board.transform, false);
+            _fade = 0f;
 
-            _ringRoot = new GameObject("Jester Rings").transform;
-            _ringRoot.SetParent(board.transform, false);
-            var mat = RingMaterial();
+            if (_outlineMesh == null)
+                _outlineMesh = HexBand(hs * (outlineRadius - outlineGlow), hs * outlineRadius, hs * (outlineRadius + outlineGlow), "Jester Outline");
+            if (_shadeMesh == null)   // wider, so a dark edge shows either side of the coloured line
+                _shadeMesh = HexBand(hs * (outlineRadius - outlineGlow * 1.9f), hs * outlineRadius, hs * (outlineRadius + outlineGlow * 1.9f), "Jester Outline Shade");
+            if (_beamMesh == null) _beamMesh = HexPrism(hs * beamRadius, 1f, "Jester Beam");   // height 1, scaled per spot
+            if (_poolMesh == null) _poolMesh = HexDisc(hs * beamRadius, "Jester Light Pool");
 
             for (int i = 0; i < _spots.Count; i++)
             {
+                var m = new SpotMarker { own = ColorOf(i), phase = i * 1.7f };
+                m.shown = m.next = ColorOf(DestinationOf(i));          // the colour of where this tile goes
+
+                m.root = new GameObject($"Boss Tile {i + 1}").transform;
+                m.root.SetParent(_markerRoot, false);
                 Vector3 p = _spots[i].ToWorld(hs);
-                p.y = TileTop(board, _spots[i]) + ringLift;
-                _inner.Add(MakeRing($"Ring {i + 1} (own)", _innerMesh, mat, p, ColorOf(i)));
-                _outer.Add(MakeRing($"Ring {i + 1} (goes to)", _outerMesh, mat, p + Vector3.up * 0.002f, ColorOf(DestinationOf(i))));
+                p.y = TileTop(board, _spots[i]) + markerLift;
+                m.root.localPosition = p;
+
+                if (outlineShade > 0f)
+                {
+                    m.shade = MakePiece(m.root, "Outline Shade", _shadeMesh, GlowMaterial(), new Vector3(0f, -0.002f, 0f));
+                    m.shade.sortingOrder = -1;                         // under the coloured line
+                }
+                m.outline = MakePiece(m.root, "Outline", _outlineMesh, GlowMaterial(), Vector3.zero);
+                m.pool = MakePiece(m.root, "Light Pool", _poolMesh, PoolMaterial(), new Vector3(0f, 0.005f, 0f));
+                m.beam = MakePiece(m.root, "Light Column", _beamMesh, BeamMaterial(), Vector3.zero);
+                m.motes = MakeMotes(m.root, hs, m.shown);
+                _markers.Add(m);
             }
-            foreach (var r in _inner) r.pop = 1f;
-            foreach (var r in _outer) r.pop = 1f;
+            ApplyAll(0f);
         }
 
-        private Ring MakeRing(string ringName, Mesh mesh, Material mat, Vector3 localPos, Color color)
+        /// <summary>After a move: every column sinks, takes the colour of its tile's new destination, and rises again.</summary>
+        private void RetargetBeams()
         {
-            var go = new GameObject(ringName);
-            go.transform.SetParent(_ringRoot, false);
+            for (int i = 0; i < _markers.Count; i++)
+            {
+                var m = _markers[i];
+                Color c = ColorOf(DestinationOf(i));
+                m.next = c;
+                m.sinking = true;                 // change it even if it's the same colour: the bounce says "the swap moved"
+            }
+        }
+
+        private MeshRenderer MakePiece(Transform parent, string pieceName, Mesh mesh, Material mat, Vector3 localPos)
+        {
+            var go = new GameObject(pieceName);
+            go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
-            var ring = new Ring { renderer = mr, from = color, to = color };
-            Apply(ring, color);
-            return ring;
-        }
-
-        /// <summary>Outer rings take the colour of their tile's new destination (with a little pop).</summary>
-        private void RefreshRings(bool animate)
-        {
-            for (int i = 0; i < _outer.Count; i++)
-            {
-                var r = _outer[i];
-                Color target = ColorOf(DestinationOf(i));
-                if (r.to == target) continue;
-                r.from = CurrentColor(r);
-                r.to = target;
-                r.t = animate ? 0f : 1f;
-                if (animate) r.pop = 1f;
-            }
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return mr;
         }
 
         private void Update()
         {
-            if (_ringRoot == null) return;
-            float dt = Time.unscaledDeltaTime / Mathf.Max(0.01f, ringAnimDuration);
-            foreach (var list in new[] { _inner, _outer })
-                foreach (var r in list)
+            if (_markerRoot == null) return;
+            float dt = Time.unscaledDeltaTime;
+            _fade = Mathf.Min(1f, _fade + dt / Mathf.Max(0.01f, markerFadeDuration));
+
+            foreach (var m in _markers)
+            {
+                if (m.sinking)
                 {
-                    if (r.renderer == null) continue;
-                    r.t = Mathf.Min(1f, r.t + dt);
-                    r.pop = Mathf.Max(0f, r.pop - dt);
-                    Apply(r, CurrentColor(r));
-                    float s = 1f + 0.12f * Mathf.Sin(r.pop * Mathf.PI);   // swells and settles
-                    r.renderer.transform.localScale = new Vector3(s, 1f, s);
+                    m.rise -= dt / Mathf.Max(0.01f, beamChangeTimes.x);
+                    if (m.rise <= 0f)
+                    {
+                        m.rise = 0f;
+                        m.sinking = false;
+                        m.shown = m.next;
+                        m.riseT = 0f;
+                        SetMotesColor(m.motes, m.shown);
+                    }
                 }
+                else if (m.riseT < 1f)
+                {
+                    m.riseT = Mathf.Min(1f, m.riseT + dt / Mathf.Max(0.01f, beamChangeTimes.y));
+                    m.rise = EaseOutBack(m.riseT);
+                }
+            }
+            ApplyAll(Time.unscaledTime);
         }
 
-        private static Color CurrentColor(Ring r) => Color.Lerp(r.from, r.to, Mathf.SmoothStep(0f, 1f, r.t));
-
-        private static void Apply(Ring r, Color c)
+        private void ApplyAll(float time)
         {
-            r.block.SetColor("_BaseColor", c);
-            r.block.SetColor("_Color", c);
-            r.renderer.SetPropertyBlock(r.block);
+            float fadeIn = Mathf.SmoothStep(0f, 1f, _fade);
+            foreach (var m in _markers)
+            {
+                float pulse = 1f + pulseAmount * Mathf.Sin(time * pulseSpeed + m.phase);
+
+                // All blended (true colours), with a little over-bright colour for the bloom.
+                SetColor(m, m.shade, Color.black, 1f, outlineShade * fadeIn);
+                SetColor(m, m.outline, m.own, outlineIntensity * pulse, fadeIn);
+
+                float h = Mathf.Max(0.001f, m.rise) * beamHeight * Context.Board.Level.hexSize;
+                m.beam.transform.localScale = new Vector3(1f, h, 1f);
+                m.beam.enabled = m.rise > 0.001f;
+                SetColor(m, m.beam, m.shown, beamGlow, beamIntensity * pulse * fadeIn);
+                SetColor(m, m.pool, m.shown, beamGlow, poolIntensity * pulse * fadeIn * Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(m.rise)));
+            }
         }
 
-        private void HideRings() => DestroyRings();
-
-        private void DestroyRings()
+        private static void SetColor(SpotMarker m, Renderer r, Color c, float rgb, float alpha)
         {
-            if (_ringsIn != null) StopCoroutine(_ringsIn);
-            _ringsIn = null;
-            if (_ringRoot != null) Destroy(_ringRoot.gameObject);
-            _ringRoot = null;
-            _inner.Clear();
-            _outer.Clear();
+            if (r == null) return;
+            var k = new Color(c.r * rgb, c.g * rgb, c.b * rgb, Mathf.Clamp01(alpha));
+            m.block.Clear();
+            m.block.SetColor("_BaseColor", k);
+            m.block.SetColor("_Color", k);
+            r.SetPropertyBlock(m.block);
+        }
+
+        private static float EaseOutBack(float t)
+        {
+            const float c1 = 1.4f, c3 = c1 + 1f;
+            float u = t - 1f;
+            return 1f + c3 * u * u * u + c1 * u * u;
+        }
+
+        private void DestroyMarkers()
+        {
+            if (_markersIn != null) StopCoroutine(_markersIn);
+            _markersIn = null;
+            _markers.Clear();
+            if (_markerRoot != null) Destroy(_markerRoot.gameObject);
+            _markerRoot = null;
         }
 
         /// <summary>
@@ -434,44 +539,256 @@ namespace HexFluid
             return best > float.MinValue ? best : 0f;
         }
 
-        /// <summary>A flat hex ring (flat-topped like the tiles), between two corner radii, facing up.</summary>
-        private static Mesh HexRing(float inner, float outer, string meshName)
+        // ---- Motes (specks of light drifting up the column) ----------------------
+
+        private ParticleSystem MakeMotes(Transform parent, float hs, Color color)
         {
-            var m = new Mesh { name = meshName };
-            var v = new Vector3[12];
-            var tris = new int[36];
+            if (motesPerSecond <= 0f) return null;
+            var mat = MoteMaterial();
+            if (mat == null) return null;
+
+            var go = new GameObject("Motes");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.duration = 2f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f * hs, 0.08f * hs);
+            main.startColor = color;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.useUnscaledTime = true;
+            main.maxParticles = 40;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.rateOverTime = motesPerSecond;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = beamRadius * hs * 0.8f;
+            shape.rotation = new Vector3(90f, 0f, 0f);          // flat on the tile
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.Local;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.05f * hs, 0.05f * hs);
+            vel.y = new ParticleSystem.MinMaxCurve(0.45f * hs, 0.9f * hs);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.05f * hs, 0.05f * hs);
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.6f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+
+            ps.Play();
+            return ps;
+        }
+
+        private static void SetMotesColor(ParticleSystem ps, Color c)
+        {
+            if (ps == null) return;
+            var main = ps.main;
+            main.startColor = c;
+        }
+
+        // ---- Meshes ------------------------------------------------------------
+
+        private static Vector3 Corner(int i, float r)
+        {
+            float a = Mathf.Deg2Rad * 60f * i;             // flat-topped, like the tiles
+            return new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+        }
+
+        /// <summary>A flat hex band facing up: inner edge (v=0), bright line (v=0.5), outer edge (v=1).</summary>
+        private static Mesh HexBand(float inner, float line, float outer, string meshName)
+        {
+            var v = new Vector3[18];
+            var uv = new Vector2[18];
             for (int i = 0; i < 6; i++)
             {
-                float a = Mathf.Deg2Rad * 60f * i;
-                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                v[i] = d * inner;
-                v[i + 6] = d * outer;
+                v[i] = Corner(i, inner);       uv[i] = new Vector2(0f, 0f);
+                v[i + 6] = Corner(i, line);    uv[i + 6] = new Vector2(0f, 0.5f);
+                v[i + 12] = Corner(i, outer);  uv[i + 12] = new Vector2(0f, 1f);
             }
+            var tris = new List<int>();
+            for (int ring = 0; ring < 2; ring++)
             for (int i = 0; i < 6; i++)
             {
                 int j = (i + 1) % 6;
-                int k = i * 6;
-                // two triangles per side, wound so they face up
-                tris[k] = i; tris[k + 1] = j + 6; tris[k + 2] = i + 6;
-                tris[k + 3] = i; tris[k + 4] = j; tris[k + 5] = j + 6;
+                int a = ring * 6 + i, b = ring * 6 + j, c = a + 6, d = b + 6;
+                tris.Add(a); tris.Add(d); tris.Add(c);
+                tris.Add(a); tris.Add(b); tris.Add(d);
             }
-            m.vertices = v;
-            m.triangles = tris;
+            var m = new Mesh { name = meshName, vertices = v, uv = uv };
+            m.SetTriangles(tris, 0);
             m.RecalculateNormals();
             m.RecalculateBounds();
             return m;
         }
 
-        private static Material _ringMat;
-
-        private static Material RingMaterial()
+        /// <summary>The six walls of a hex column, open top and bottom. U across each wall, V up it (0..1 for height 'h').</summary>
+        private static Mesh HexPrism(float r, float h, string meshName)
         {
-            if (_ringMat != null) return _ringMat;
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 a = Corner(i, r), b = Corner((i + 1) % 6, r);
+                int k = v.Count;
+                v.Add(a); uv.Add(new Vector2(0f, 0f));
+                v.Add(b); uv.Add(new Vector2(1f, 0f));
+                v.Add(b + Vector3.up * h); uv.Add(new Vector2(1f, 1f));
+                v.Add(a + Vector3.up * h); uv.Add(new Vector2(0f, 1f));
+                tris.Add(k); tris.Add(k + 2); tris.Add(k + 1);
+                tris.Add(k); tris.Add(k + 3); tris.Add(k + 2);
+            }
+            var m = new Mesh { name = meshName };
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>A filled flat hex facing up: centre v=0, corners v=1.</summary>
+        private static Mesh HexDisc(float r, string meshName)
+        {
+            var v = new Vector3[7];
+            var uv = new Vector2[7];
+            v[0] = Vector3.zero; uv[0] = Vector2.zero;
+            for (int i = 0; i < 6; i++) { v[i + 1] = Corner(i, r); uv[i + 1] = new Vector2(0f, 1f); }
+            var tris = new int[18];
+            for (int i = 0; i < 6; i++)
+            {
+                tris[i * 3] = 0;
+                tris[i * 3 + 1] = 1 + (i + 1) % 6;
+                tris[i * 3 + 2] = 1 + i;
+            }
+            var m = new Mesh { name = meshName, vertices = v, uv = uv, triangles = tris };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // ---- Materials (additive, so they glow on the dark table) ------------------
+
+        private static Material _glowMat, _beamMat, _poolMat, _moteMat;
+
+        private static Material GlowMaterial()
+        {
+            if (_glowMat != null) return _glowMat;
+            // Across the band: a sharp bright line with a soft halo either side.
+            // Blended like the columns, so an outline and the light pointing at it show the very same colour.
+            _glowMat = GlowMaterial("Jester Outline", false, MakeTexture("Jester Outline Glow", 4, 64, (u, v) =>
+            {
+                float d = Mathf.Abs(v - 0.5f) * 2f;                       // 0 at the line, 1 at the band's edges
+                return Mathf.Clamp01(Mathf.Exp(-d * d * 30f) + 0.5f * Mathf.Pow(1f - d, 2f));
+            }));
+            return _glowMat;
+        }
+
+        private static Material BeamMaterial()
+        {
+            if (_beamMat != null) return _beamMat;
+            // Up the wall: solid at the foot, fading out at the top. Across: a well-filled wall (so the
+            // column reads as a coloured body, not just lines) with a little extra at the corners.
+            // Blended, not added: added light over the orange table washes every colour out to white.
+            _beamMat = GlowMaterial("Jester Light Column", false, MakeTexture("Jester Light Column", 32, 64, (u, v) =>
+            {
+                float up = Mathf.Pow(1f - v, 1.1f);
+                float edge = Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 5f);
+                return Mathf.Clamp01(up * (0.6f + 0.35f * edge));
+            }));
+            return _beamMat;
+        }
+
+        private static Material PoolMaterial()
+        {
+            if (_poolMat != null) return _poolMat;
+            // From the middle out: a soft wash that gets a little brighter towards the walls.
+            _poolMat = GlowMaterial("Jester Light Pool", false, MakeTexture("Jester Light Pool", 4, 32, (u, v) =>
+                Mathf.Clamp01(0.32f + 0.45f * v * v * v)));
+            return _poolMat;
+        }
+
+        private static Material MoteMaterial()
+        {
+            if (_moteMat != null) return _moteMat;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) return null;
+            _moteMat = new Material(shader) { name = "Jester Motes" };
+            SetBlend(_moteMat, false);                         // dust, not sparks: no added glow
+            var dot = MakeTexture("Jester Mote", 32, 32, (u, v) =>
+            {
+                float dx = u - 0.5f, dy = v - 0.5f;
+                return Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) * 2f);
+            });
+            if (_moteMat.HasProperty("_BaseMap")) _moteMat.SetTexture("_BaseMap", dot);
+            if (_moteMat.HasProperty("_MainTex")) _moteMat.SetTexture("_MainTex", dot);
+            return _moteMat;
+        }
+
+        private static Material GlowMaterial(string matName, bool additive, Texture2D tex)
+        {
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            _ringMat = new Material(shader) { name = "Jester Ring" };
-            if (_ringMat.HasProperty("_Cull")) _ringMat.SetFloat("_Cull", 0f);   // seen from either side
-            return _ringMat;
+            if (shader == null) shader = Shader.Find("Legacy Shaders/Particles/Additive");
+            var m = new Material(shader) { name = matName };
+            SetBlend(m, additive);
+            if (m.HasProperty("_Cull")) m.SetFloat("_Cull", 0f);      // both sides: the far walls of a column show too
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            return m;
+        }
+
+        /// <summary>Transparent: added light (glows, but washes towards white on a bright floor) or blended (keeps its colour).</summary>
+        private static void SetBlend(Material m, bool additive)
+        {
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);   // Transparent
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", additive ? 2f : 0f);   // Additive / Alpha
+            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            if (m.HasProperty("_SrcBlendAlpha")) m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            if (m.HasProperty("_DstBlendAlpha")) m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        /// <summary>A white texture whose alpha is f(u, v).</summary>
+        private static Texture2D MakeTexture(string texName, int w, int h, System.Func<float, float, float> alpha)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = texName,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float a = alpha((x + 0.5f) / w, (y + 0.5f) / h);
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
+            }
+            t.SetPixels32(px);
+            t.Apply(false, false);
+            return t;
         }
     }
 }

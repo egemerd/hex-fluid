@@ -246,7 +246,7 @@ Transform:
   m_GameObject: {fileID: 1010556300036332926}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.4, y: -19, z: -41.1}
+  m_LocalPosition: {x: -0.4, y: -15.2, z: -41.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -396,19 +396,32 @@ MonoBehaviour:
   countTileMoves: 1
   moveCountedSound: {fileID: 0}
   tileColors:
-  - {r: 0.95, g: 0.25, b: 0.25, a: 1}
-  - {r: 0.25, g: 0.55, b: 1, a: 1}
-  - {r: 1, g: 0.85, b: 0.2, a: 1}
-  - {r: 0.3, g: 0.9, b: 0.4, a: 1}
-  - {r: 0.75, g: 0.35, b: 1, a: 1}
-  - {r: 1, g: 0.55, b: 0.15, a: 1}
-  - {r: 0.2, g: 0.9, b: 0.9, a: 1}
-  - {r: 1, g: 0.45, b: 0.75, a: 1}
-  innerRing: {x: 0.62, y: 0.76}
-  outerRing: {x: 0.8, y: 0.95}
-  ringLift: 0.03
-  ringAnimDuration: 0.3
+  - {r: 0.78, g: 0.62, b: 0.3, a: 1}
+  - {r: 0.3, g: 0.62, b: 0.62, a: 1}
+  - {r: 0.5, g: 0.42, b: 0.72, a: 1}
+  - {r: 0.42, g: 0.62, b: 0.34, a: 1}
+  - {r: 0.38, g: 0.52, b: 0.76, a: 1}
+  - {r: 0.66, g: 0.34, b: 0.38, a: 1}
+  - {r: 0.7, g: 0.44, b: 0.28, a: 1}
+  - {r: 0.58, g: 0.4, b: 0.56, a: 1}
+  markerLift: 0.03
+  markerFadeDuration: 0.5
+  pulseAmount: 0.06
+  pulseSpeed: 1
+  outlineRadius: 0.97
+  outlineGlow: 0.12
+  outlineIntensity: 1
+  outlineShade: 0.6
+  beamRadius: 0.9
+  beamHeight: 2.4
+  beamIntensity: 1
+  poolIntensity: 0.8
+  beamGlow: 1
+  motesPerSecond: 2.5
+  beamChangeTimes: {x: 0.15, y: 0.45}
   faces: {fileID: 7968366798883739005}
+  aimAtFaces: 1
+  faceAimOffset: {x: 0, y: 1.5, z: 0}
   faceCount: 5
   spinAxis: {x: 0, y: 0, z: 1}
   spinDuration: 2.4
@@ -4182,7 +4195,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3adf0504faed86442817cc124ee77667, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 13.57
+      value: 13.01
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3adf0504faed86442817cc124ee77667, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4397,7 +4410,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c0163bae69fe2eb4aa7cf0f188dc31e8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 13.839081
+      value: 13.14
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c0163bae69fe2eb4aa7cf0f188dc31e8, type: 3}
       propertyPath: m_LocalPosition.z
