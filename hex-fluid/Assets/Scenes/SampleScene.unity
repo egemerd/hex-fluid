@@ -319,6 +319,7 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: d413e54b1b71ca54f9fbf639e0c05991, type: 2}
   placer: {fileID: 731516375}
   crafting: {fileID: 731516377}
+  unlocks: {fileID: 0}
   model: {fileID: 1082482108}
   stand: {fileID: 321268024}
   glow: {fileID: 321268023}
@@ -331,6 +332,8 @@ MonoBehaviour:
   liftHeight: 0.38
   liftDuration: 0.25
   unavailableTint: {r: 0.35, g: 0.33, b: 0.33, a: 1}
+  dropHeight: 14
+  dropDuration: 0.9
   countFormat: x{0}
   zeroAlpha: 0.75
   countPop: 0.4
@@ -1761,6 +1764,7 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: 9086530ffa8b74c4fb934392a249ca1b, type: 2}
   placer: {fileID: 731516375}
   crafting: {fileID: 731516377}
+  unlocks: {fileID: 0}
   model: {fileID: 931199189}
   stand: {fileID: 1597304954}
   glow: {fileID: 1597304953}
@@ -1773,6 +1777,8 @@ MonoBehaviour:
   liftHeight: 0.38
   liftDuration: 0.25
   unavailableTint: {r: 0.35, g: 0.33, b: 0.33, a: 1}
+  dropHeight: 14
+  dropDuration: 0.9
   countFormat: x{0}
   zeroAlpha: 0.75
   countPop: 0.4
@@ -2066,6 +2072,7 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: 26c6eb700f7383642a75a566557f62b5, type: 2}
   placer: {fileID: 731516375}
   crafting: {fileID: 731516377}
+  unlocks: {fileID: 0}
   model: {fileID: 575107671}
   stand: {fileID: 295825357}
   glow: {fileID: 295825356}
@@ -2078,6 +2085,8 @@ MonoBehaviour:
   liftHeight: 0.38
   liftDuration: 0.25
   unavailableTint: {r: 0.35, g: 0.33, b: 0.33, a: 1}
+  dropHeight: 14
+  dropDuration: 0.9
   countFormat: x{0}
   zeroAlpha: 0.75
   countPop: 0.4
@@ -2693,6 +2702,7 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: d51ae638afde5974d91de62e0aa9f256, type: 2}
   placer: {fileID: 731516375}
   crafting: {fileID: 731516377}
+  unlocks: {fileID: 0}
   model: {fileID: 1435493166}
   stand: {fileID: 862719773}
   glow: {fileID: 862719772}
@@ -2705,6 +2715,8 @@ MonoBehaviour:
   liftHeight: 0.38
   liftDuration: 0.25
   unavailableTint: {r: 0.35, g: 0.33, b: 0.33, a: 1}
+  dropHeight: 14
+  dropDuration: 0.9
   countFormat: x{0}
   zeroAlpha: 0.75
   countPop: 0.4
@@ -3232,6 +3244,7 @@ GameObject:
   - component: {fileID: 731516383}
   - component: {fileID: 731516384}
   - component: {fileID: 731516385}
+  - component: {fileID: 731516386}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -3808,6 +3821,20 @@ MonoBehaviour:
   approachLoop: {fileID: 0}
   bossArriveSound: {fileID: 0}
   tableDropSound: {fileID: 0}
+--- !u!114 &731516386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0852c2c003e70a54bba8ef23f3510ac3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.ItemUnlocks
+  levels: {fileID: 0}
+  unlockEverything: 0
 --- !u!1 &732081442
 GameObject:
   m_ObjectHideFlags: 0
@@ -10060,6 +10087,7 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: 068246e89e1785e49995cef51d7416d5, type: 2}
   placer: {fileID: 731516375}
   crafting: {fileID: 731516377}
+  unlocks: {fileID: 0}
   model: {fileID: 650441510}
   stand: {fileID: 1945163047}
   glow: {fileID: 1945163046}
@@ -10072,6 +10100,8 @@ MonoBehaviour:
   liftHeight: 0.38
   liftDuration: 0.25
   unavailableTint: {r: 0.35, g: 0.33, b: 0.33, a: 1}
+  dropHeight: 14
+  dropDuration: 0.9
   countFormat: x{0}
   zeroAlpha: 0.75
   countPop: 0.4

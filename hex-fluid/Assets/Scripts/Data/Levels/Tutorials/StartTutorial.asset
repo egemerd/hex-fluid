@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: StartTutorial
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialData
   isFirstTutorial: 1
+  introduces: 01000000
   steps:
   - text: These are the cities. The water must NEVER reach them.
     focus: 2

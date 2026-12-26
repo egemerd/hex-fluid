@@ -328,6 +328,9 @@ namespace HexFluid.EditorTools
             EditorGUILayout.PropertyField(_tutSO.FindProperty("isFirstTutorial"),
                 new GUIContent("Is First Tutorial", "Only the first tutorial shows the steps ticked 'Only In First Tutorial' (e.g. the Start button)."));
 
+            EditorGUILayout.PropertyField(_tutSO.FindProperty("introduces"),
+                new GUIContent("Introduces", "Resources this tutorial brings into the game. Items made only of introduced resources are on the table from this level on."), true);
+
             var steps = _tutSO.FindProperty("steps");
             _tutStep = Mathf.Clamp(_tutStep, 0, Mathf.Max(0, steps.arraySize - 1));
 

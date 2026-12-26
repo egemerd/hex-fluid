@@ -20,6 +20,9 @@ namespace HexFluid
     /// It's put down automatically when you can't pay for another one. While you can't pay
     /// for one, the item and its stand are in the dark.
     ///
+    /// The stand is only on the table once the item is unlocked (ItemUnlocks: a tutorial has
+    /// introduced everything it's made of). When a new level unlocks it, it drops in.
+    ///
     /// Setup:
     ///   - An object on the table with this on it; assign 'item'.
     ///   - Put the ItemStand prefab (Assets/Prefabs) under it and assign its parts below.
@@ -33,6 +36,7 @@ namespace HexFluid
         [Header("References (auto-found if empty)")]
         public EdgeItemPlacer placer;
         public ItemCrafting crafting;
+        public ItemUnlocks unlocks;
         private Camera cam => GameCamera.Current;   // set once on HexBoard ('Game Camera')
 
         [Header("Parts")]
@@ -75,6 +79,11 @@ namespace HexFluid
         [Tooltip("Tint of the item and its stand.")]
         public Color unavailableTint = new Color(0.35f, 0.33f, 0.33f, 1f);
 
+        [Header("Unlocked by a new level")]
+        [Tooltip("How high above the table it starts its fall.")]
+        public float dropHeight = 14f;
+        [Min(0.01f)] public float dropDuration = 0.9f;
+
         [Header("Tag")]
         [Tooltip("What's shown; {0} = how many you can place.")]
         public string countFormat = "x{0}";
@@ -113,6 +122,8 @@ namespace HexFluid
         private readonly List<Tinted> _tinted = new List<Tinted>();
         private MaterialPropertyBlock _block;
         private Collider _collider;
+        private bool _onTable = true;    // false while the item is locked
+        private Vector3 _rest;       // the whole stand's local position on the table
         private Vector3 _modelRest;  // the model's local position on the stand
         private Vector3 _baseScale;
         private Vector3 _countScale;
@@ -125,10 +136,12 @@ namespace HexFluid
         private void Awake()
         {
             _baseScale = transform.localScale;
+            _rest = transform.localPosition;
             _block = new MaterialPropertyBlock();
 
             if (placer == null) placer = FindFirstObjectByType<EdgeItemPlacer>();
             if (crafting == null) crafting = FindFirstObjectByType<ItemCrafting>();
+            if (unlocks == null) unlocks = FindFirstObjectByType<ItemUnlocks>();
 
             if (stand != null)
             {
@@ -158,8 +171,22 @@ namespace HexFluid
 
         private bool Available => item != null && crafting != null && crafting.CanUse(item);
 
+        private bool Unlocked => unlocks == null || unlocks.IsUnlocked(item);
+
+        // Not in Awake: the level manager has to know its first level.
+        private void Start()
+        {
+            if (!Unlocked) SetOnTable(false);
+        }
+
         private void Update()
         {
+            if (Unlocked != _onTable)
+            {
+                SetOnTable(!_onTable);
+                if (_onTable) DropIn();
+            }
+            if (!_onTable) { IsHovered = false; return; }
             if (cam == null) return;
 
             IsHovered = !InputBlocker.Blocked && RaycastHitsSelf();
@@ -178,6 +205,25 @@ namespace HexFluid
             Lift(chosen, dt);
             Paint();
             UpdateCount(dt);
+        }
+
+        // ---- Unlocking -----------------------------------------------------------
+
+        /// <summary>
+        /// Shows or hides the parts. The object itself stays active, because the main menu
+        /// and the boss intro switch it on and off and move it themselves.
+        /// </summary>
+        private void SetOnTable(bool on)
+        {
+            _onTable = on;
+            if (stand != null) stand.gameObject.SetActive(on);   // the glow and the tag are under it
+            if (model != null) model.gameObject.SetActive(on);
+        }
+
+        private void DropIn()
+        {
+            foreach (var old in GetComponents<TileDropAnimator>()) Destroy(old);   // still falling from last time
+            gameObject.AddComponent<TileDropAnimator>().Play(_rest, dropHeight, Random.Range(0f, 0.25f), dropDuration, false);
         }
 
         // ---- Looks ---------------------------------------------------------------

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Metal Tutorial
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TutorialData
   isFirstTutorial: 1
+  introduces: 03000000
   steps:
   - text: This is Metal. It blocks water but if you harvest it it becomes a blank
       grid water can go through.

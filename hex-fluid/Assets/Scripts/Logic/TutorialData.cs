@@ -109,6 +109,9 @@ namespace HexFluid
         [Tooltip("The very first tutorial of the game. Steps ticked 'Only In First Tutorial' (like the Start button) are shown only when this is on.")]
         public bool isFirstTutorial = true;
 
+        [Tooltip("Resources this tutorial brings into the game. From its level on, the items made only of resources introduced so far are on the table (see ItemUnlocks).")]
+        public List<ResourceType> introduces = new List<ResourceType>();
+
         [Tooltip("The steps, in order.")]
         public List<TutorialStep> steps = new List<TutorialStep>();
 
