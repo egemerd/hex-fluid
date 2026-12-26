@@ -5,9 +5,10 @@ using UnityEngine;
 namespace HexFluid
 {
     /// <summary>
-    /// Crafting + a stock of made-but-not-yet-placed items. Clicking a craft button
-    /// calls Craft(): it spends the recipe from the PlayerInventory and adds one to
-    /// the owned stock. Placing an item consumes one from the stock.
+    /// What items cost. Choosing an item to build with is free (it only needs CanUse());
+    /// the recipe is spent from the PlayerInventory when one is actually placed (Use()).
+    /// Items picked back up off the board go into a small stock, and the next one placed
+    /// comes from there first, so moving an item never costs anything.
     ///
     /// Put it on your board object (or any object). It finds the inventory itself.
     /// </summary>
@@ -17,7 +18,7 @@ namespace HexFluid
 
         private readonly Dictionary<ItemDefinition, int> _owned = new Dictionary<ItemDefinition, int>();
 
-        /// <summary>Fires when crafted/placed counts change.</summary>
+        /// <summary>Fires when an item is placed or picked back up.</summary>
         public event Action Changed;
 
         private void Awake()
@@ -25,7 +26,7 @@ namespace HexFluid
             if (inventory == null) inventory = FindObjectOfType<PlayerInventory>();
         }
 
-        /// <summary>Everything made but not placed yet: item -> how many.</summary>
+        /// <summary>Everything picked back up and not placed again yet: item -> how many.</summary>
         public IReadOnlyDictionary<ItemDefinition, int> Stock => _owned;
 
         public int Owned(ItemDefinition def) =>
@@ -39,21 +40,29 @@ namespace HexFluid
             return true;
         }
 
-        /// <summary>Spend the recipe and add one to the owned stock.</summary>
-        public bool Craft(ItemDefinition def)
+        /// <summary>How many could be made from the resources held right now.</summary>
+        public int Affordable(ItemDefinition def)
         {
-            if (!CanCraft(def)) return false;
-            foreach (var c in def.recipe) inventory.TrySpend(c.resource, c.amount);
-            _owned[def] = Owned(def) + 1;
-            Changed?.Invoke();
-            return true;
+            if (def == null || inventory == null) return 0;
+            int n = 99;                                          // a free item: "plenty"
+            foreach (var c in def.recipe)
+                n = Mathf.Min(n, inventory.Get(c.resource) / Mathf.Max(1, c.amount));
+            return n;
         }
 
-        /// <summary>Use one from the stock (on placement).</summary>
-        public bool Consume(ItemDefinition def)
+        /// <summary>How many could be placed right now: the stock, plus what the resources are enough for.</summary>
+        public int Usable(ItemDefinition def) => Owned(def) + Affordable(def);
+
+        /// <summary>Is there one to place: in the stock, or enough resources to make it?</summary>
+        public bool CanUse(ItemDefinition def) => Owned(def) > 0 || CanCraft(def);
+
+        /// <summary>One was placed: take it from the stock, or if there's none, spend its recipe.</summary>
+        public bool Use(ItemDefinition def)
         {
-            if (Owned(def) <= 0) return false;
-            _owned[def] = Owned(def) - 1;
+            if (Owned(def) > 0) _owned[def] = Owned(def) - 1;
+            else if (CanCraft(def))
+                foreach (var c in def.recipe) inventory.TrySpend(c.resource, c.amount);
+            else return false;
             Changed?.Invoke();
             return true;
         }

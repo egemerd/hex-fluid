@@ -7,8 +7,8 @@ using UnityEngine;
 namespace HexFluid
 {
     /// <summary>
-    /// Places items you've already crafted. The craft bar arms an item with
-    /// Select(); then left-click near an edge to place one from your stock,
+    /// Places items on the board. An item's stand on the table (CraftPaper) arms it with
+    /// Select(); then left-click near an edge to place one (that's when its recipe is spent),
     /// right-click an edge to pick the item back up (returned to your stock).
     ///
     /// Put it on your board object. It finds everything automatically. Fill
@@ -105,7 +105,7 @@ namespace HexFluid
         /// <summary>
         /// Where a click right now would try to put the armed item: the same edge (and
         /// direction, for a tunnel) TryPlaceUnderMouse uses. False when nothing is armed,
-        /// none is left in stock, placing is off, or the mouse isn't near an edge.
+        /// you can't pay for one, placing is off, or the mouse isn't near an edge.
         /// Doesn't say whether the edge is free: ask items.CanPlace / IsForbidden.
         /// </summary>
         public bool TryGetTargetUnderMouse(out ItemDefinition def, out HexCoord a, out HexCoord b)
@@ -113,7 +113,7 @@ namespace HexFluid
             def = Selected; a = default; b = default;
             if (!placementEnabled || def == null || Level == null || items == null || cam == null) return false;
             if (def is TileMoverItem) return false;                            // not placed on an edge (TileMoveTool)
-            if (crafting == null || crafting.Owned(def) <= 0) return false;   // nothing made to place
+            if (crafting == null || !crafting.CanUse(def)) return false;      // none left and can't pay for one
             if (!PickEdge(out a, out b)) return false;
             if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
             else if (def is PipeItem) PointUphill(ref a, ref b);
@@ -145,9 +145,9 @@ namespace HexFluid
             var placed = items.PlaceEdge(def, a, b);
             if (placed == null) return;
 
-            crafting.Consume(def);
+            crafting.Use(def);                                // now it's paid for
             Sfx.PlayAt(def.placeSound != null ? def.placeSound : placeSound, placed.view.transform.position);
-            if (crafting.Owned(def) <= 0) Select(null);       // nothing left to place: back to harvesting
+            if (!crafting.CanUse(def)) Select(null);          // can't place another: back to harvesting
         }
 
         /// <summary>

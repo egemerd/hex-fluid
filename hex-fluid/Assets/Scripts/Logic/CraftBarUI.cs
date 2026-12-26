@@ -4,9 +4,9 @@ using UnityEngine;
 namespace HexFluid
 {
     /// <summary>
-    /// The left-side craft bar: one button per item. Click a button to craft one
-    /// (spends the recipe) and arm it; then click an edge to place it. The armed
-    /// item is highlighted, and each button shows its cost and how many you hold.
+    /// The left-side craft bar: one button per item. Click a button to arm it,
+    /// then click an edge to place it (that spends the recipe). The armed item is
+    /// highlighted, and each button shows its cost and how many you could place.
     ///
     /// A testing UI (IMGUI). Put it on any object; it finds the rest automatically.
     /// Swap it for a real Canvas later — it only calls the public methods.
@@ -50,8 +50,8 @@ namespace HexFluid
                 var def = placer.palette[i];
                 if (def == null) continue;
 
-                bool affordable = crafting.CanCraft(def);
-                int owned = crafting.Owned(def);
+                bool affordable = crafting.CanUse(def);
+                int usable = crafting.Usable(def);
                 bool selected = placer.Selected == def;
 
                 // highlight the armed item
@@ -59,10 +59,9 @@ namespace HexFluid
                 if (selected) GUI.backgroundColor = new Color(0.4f, 0.8f, 1f);
 
                 var r = new Rect(x, y, buttonWidth, buttonHeight);
-                // clickable if you can craft one OR already hold some to arm
-                GUI.enabled = affordable || owned > 0;
-                if (GUI.Button(r, Label(def, affordable, owned), _btn))
-                    OnClick(def, affordable);
+                GUI.enabled = affordable;
+                if (GUI.Button(r, Label(def, affordable, usable), _btn))
+                    placer.Select(def);                    // free: the recipe is spent on placing
                 GUI.enabled = true;
 
                 GUI.backgroundColor = prev;
@@ -78,25 +77,17 @@ namespace HexFluid
             }
 
             GUI.Label(new Rect(x, y + 2, buttonWidth + 60, 56),
-                "Click an item again to make another.\nLeft-click an edge to place.\nRight-click to pick back up.", _btn);
+                "Left-click an edge to place.\nRight-click to pick back up.", _btn);
         }
 
-        private void OnClick(ItemDefinition def, bool affordable)
-        {
-            // Every click makes one more if you can pay for it (2 wood -> click twice -> 2
-            // barricades), and arms it. Out of resources it just arms what you hold.
-            if (affordable) crafting.Craft(def);
-            placer.Select(def);
-        }
-
-        private static string Label(ItemDefinition def, bool affordable, int owned)
+        private static string Label(ItemDefinition def, bool affordable, int usable)
         {
             var sb = new StringBuilder();
             sb.Append(def.DisplayName);
-            if (owned > 0) sb.Append("  x").Append(owned);
+            if (usable > 0) sb.Append("  x").Append(usable);
             sb.Append('\n');
             sb.Append(CostText(def));
-            if (!affordable && owned == 0) sb.Append("  (need more)");
+            if (!affordable) sb.Append("  (need more)");
             return sb.ToString();
         }
 

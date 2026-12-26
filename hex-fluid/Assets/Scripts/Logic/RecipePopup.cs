@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace HexFluid
 {
     /// <summary>
-    /// Reminds the player how an item is made. Keep the mouse on a recipe paper
+    /// Reminds the player how an item is made. Keep the mouse on an item's stand
     /// (CraftPaper) for a moment: a small ring appears at the cursor and fills up, and
     /// when it's full a card opens next to the paper with the item's recipe (a picture
     /// and an amount per resource). Moving off the paper closes it.
@@ -194,7 +194,8 @@ namespace HexFluid
 
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
-            Encapsulate(cam, paper.GetComponent<Renderer>(), ref min, ref max);
+            Encapsulate(cam, paper.stand, ref min, ref max);
+            if (min.x > max.x) return;                // no stand: nowhere to put it
             float middle = (min.y + max.y) * 0.5f;
             if (paper.countText != null) Encapsulate(cam, paper.countText.GetComponent<Renderer>(), ref min, ref max);
 
@@ -213,9 +214,9 @@ namespace HexFluid
         {
             if (r == null) return;
             Bounds b = r.localBounds;
-            for (int i = 0; i < 4; i++)              // flat things: the corners of their own XY rectangle
+            for (int i = 0; i < 8; i++)
             {
-                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, b.center.z);
+                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
                 Vector2 s = cam.WorldToScreenPoint(r.transform.TransformPoint(corner));
                 min = Vector2.Min(min, s);
                 max = Vector2.Max(max, s);

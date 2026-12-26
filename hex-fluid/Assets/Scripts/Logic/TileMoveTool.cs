@@ -16,7 +16,7 @@ namespace HexFluid
     ///   2. Hover a spot: a see-through copy of the tile shows it there (green = fits,
     ///      red = no; 'Show Place Ghost'). Optionally every spot it may go to is marked on
     ///      the table too ('Show Slot Markers', off by default). Click: the tile flies
-    ///      over and lands; one Tile Mover is used up.
+    ///      over and lands; only now is its recipe spent.
     ///      Right-click, or clicking its old spot, puts it back for free.
     /// A spot fits when:
     ///   - it is empty and touches at least one standing tile, or
@@ -104,7 +104,7 @@ namespace HexFluid
         private LevelData Level => board != null ? board.Level : null;
         private Transform BoardT => board != null ? board.transform : transform;
         private float HexSize => Level != null ? Level.hexSize : 1f;
-        private bool Armed => placer != null && placer.Selected is TileMoverItem && crafting != null && crafting.Owned(placer.Selected) > 0;
+        private bool Armed => placer != null && placer.Selected is TileMoverItem && crafting != null && crafting.CanUse(placer.Selected);
 
         private void Awake()
         {
@@ -217,7 +217,7 @@ namespace HexFluid
 
         // ---- From code (tutorials, tests) -------------------------------------------
 
-        /// <summary>Picks up the tile at 'c', like clicking it. Needs the item armed and in stock.</summary>
+        /// <summary>Picks up the tile at 'c', like clicking it. Needs the item armed and affordable.</summary>
         public bool TryPickUp(HexCoord c)
         {
             if (_busy || _holding || !Armed || Level == null || WaterStarted()) return false;
@@ -394,8 +394,8 @@ namespace HexFluid
                 Sfx.PlayAt(landSound != null ? landSound : (def != null && def.placeSound != null ? def.placeSound : placer.placeSound), _tile.position);
                 if (def != null)
                 {
-                    crafting.Consume(def);
-                    if (crafting.Owned(def) <= 0) placer.Select(null);   // none left: back to harvesting
+                    crafting.Use(def);                                // moved: now it's paid for
+                    if (!crafting.CanUse(def)) placer.Select(null);   // can't pay for another: back to harvesting
                 }
             }
             else if (_tile != null) _tile.localPosition = _rest;
