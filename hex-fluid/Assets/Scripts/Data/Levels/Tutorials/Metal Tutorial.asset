@@ -35,7 +35,7 @@ MonoBehaviour:
     advance: 0
     onlyInFirstTutorial: 0
     cameraFocus: 0.6
-  - text: 'Enchaned Axe costs 1 metal and 1 wood. It destroys a blank grid and you
+  - text: 'Enchanted Axe costs 1 metal and 1 wood. It destroys a blank grid and you
       can put it somewhere else. '
     focus: 6
     tiles: []

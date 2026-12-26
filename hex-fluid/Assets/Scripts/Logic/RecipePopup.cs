@@ -49,6 +49,9 @@ namespace HexFluid
         public Color ringBackColor = new Color(0f, 0f, 0f, 0.6f);
 
         [Header("Card (sizes in pixels at 1080p)")]
+        [Tooltip("Size of the whole card, everything on it included (1 = the sizes below).")]
+        [Range(0.3f, 2f)] public float cardScale = 0.75f;
+
         [Tooltip("Empty = the TMP default.")]
         public TMP_FontAsset font;
         public Color paperColor = new Color(0.93f, 0.88f, 0.78f, 1f);
@@ -136,7 +139,7 @@ namespace HexFluid
             if (_shown != null)
             {
                 _cardGroup.alpha = _open;
-                _card.localScale = Vector3.one * Mathf.Lerp(0.85f, 1f, 1f - (1f - _open) * (1f - _open));
+                _card.localScale = Vector3.one * cardScale * Mathf.Lerp(0.85f, 1f, 1f - (1f - _open) * (1f - _open));
                 PlaceCard(_shown);
             }
         }
@@ -196,7 +199,7 @@ namespace HexFluid
             if (paper.countText != null) Encapsulate(cam, paper.countText.GetComponent<Renderer>(), ref min, ref max);
 
             float scale = _canvas.scaleFactor;
-            Vector2 half = _card.sizeDelta * (0.5f * scale);
+            Vector2 half = _card.sizeDelta * (0.5f * scale * cardScale);
             float space = gap * scale;
 
             float x = max.x + space + half.x;

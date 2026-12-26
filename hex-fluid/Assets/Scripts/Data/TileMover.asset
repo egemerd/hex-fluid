@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 666e86d8d6154474db4decd100d2231b, type: 3}
   m_Name: TileMover
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.TileMoverItem
-  displayName: Tile Mover
+  displayName: Enchanted Axe
   placement: 1
   recipe:
   - resource: 3

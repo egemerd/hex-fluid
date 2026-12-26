@@ -20,6 +20,13 @@ namespace HexFluid
 
         public static bool Blocked => _owners.Count > 0 || Time.frameCount == _releasedFrame;
 
+        /// <summary>Blocked by anyone other than 'owner'? For a key that should still work while that one popup is up.</summary>
+        public static bool BlockedExceptBy(object owner)
+        {
+            int others = _owners.Count - (owner != null && _owners.Contains(owner) ? 1 : 0);
+            return others > 0 || Time.frameCount == _releasedFrame;
+        }
+
         public static void Block(object owner)
         {
             if (owner != null) _owners.Add(owner);

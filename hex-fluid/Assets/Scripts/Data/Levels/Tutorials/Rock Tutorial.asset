@@ -25,7 +25,7 @@ MonoBehaviour:
     advance: 0
     onlyInFirstTutorial: 0
     cameraFocus: 0.6
-  - text: Bridge costs 1 stone. It forces the water to go in the singe edge.
+  - text: Bridge costs 1 stone. It forces the water to go in the single edge.
     focus: 6
     tiles: []
     sceneObjectName: BridgeUI
@@ -35,7 +35,7 @@ MonoBehaviour:
     onlyInFirstTutorial: 0
     cameraFocus: 0.6
   - text: Tunnel costs 1 stone and 1 wood. It forces water like bridge but it skips
-      one hexagon in the direcon.
+      one hexagon in the direction.
     focus: 6
     tiles: []
     sceneObjectName: TunnelUI

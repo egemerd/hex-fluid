@@ -18,7 +18,8 @@ namespace HexFluid
     /// waits a moment, despawns the level and drops the next one in. When the water
     /// reaches a city (LostEvent) it plays the same level again.
     ///
-    /// Keys: R = restart this level, Esc = back to the first level.
+    /// Keys: R = restart this level, Esc = back to the first level, right / left arrow =
+    /// next / previous level (these also work during a tutorial, and end it).
     /// Every change is the same in-scene animation: the old tiles fly up, the new
     /// ones drop in (see HexBoard). No scene is ever reloaded.
     ///
@@ -78,12 +79,16 @@ namespace HexFluid
         [Tooltip("R restarts the current level, Esc goes back to the first level.")]
         public bool keyboardShortcuts = true;
 
+        [Tooltip("Right arrow goes to the next level, left arrow to the previous one, without having to win.")]
+        public bool arrowKeysChangeLevel = true;
+
         [Tooltip("Empty the resources and crafted items when a level starts, so each level is played from scratch.")]
         public bool resetInventoryEachLevel = true;
 
         public int CurrentIndex { get; private set; } = -1;
         public LevelData CurrentLevel => CurrentIndex >= 0 && CurrentIndex < levels.Count ? levels[CurrentIndex] : null;
         public bool HasNextLevel => CurrentIndex + 1 < levels.Count;
+        public bool HasPreviousLevel => CurrentIndex > 0;
 
         /// <summary>True if the level being played is marked as a boss level.</summary>
         public bool IsBossLevel => CurrentLevel != null && CurrentLevel.isBoss;
@@ -96,9 +101,11 @@ namespace HexFluid
 
         private Coroutine _advance;
         private bool _anyLevelLoaded;
+        private TutorialDirector _tutorial;
 
         private void Awake()
         {
+            _tutorial = FindFirstObjectByType<TutorialDirector>();
             if (board == null) board = GetComponent<HexBoard>();
             if (board == null) board = FindFirstObjectByType<HexBoard>();
             if (water == null) water = FindFirstObjectByType<WaterSimulation>();
@@ -133,7 +140,9 @@ namespace HexFluid
 
         private void Update()
         {
-            if (!keyboardShortcuts || levels.Count == 0 || InputBlocker.Blocked) return;
+            if (levels.Count == 0) return;
+            if (arrowKeysChangeLevel && ArrowKeys()) return;
+            if (!keyboardShortcuts || InputBlocker.Blocked) return;
             if (RestartPressed())
             {
                 // A pending fail-restart already played its sound.
@@ -141,6 +150,20 @@ namespace HexFluid
                 RestartLevel();
             }
             else if (FirstLevelPressed()) LoadLevel(0);
+        }
+
+        /// <summary>
+        /// Right / left arrow: next / previous level. A running tutorial doesn't stop them
+        /// (loading a level ends it), but the menu, the book and cut-scenes do. Ignored while
+        /// the old tiles are still flying off, so a change always finishes before the next.
+        /// </summary>
+        private bool ArrowKeys()
+        {
+            if (InputBlocker.BlockedExceptBy(_tutorial) || board == null || board.IsChangingLevel) return false;
+            if (NextLevelPressed() && HasNextLevel) LoadLevel(CurrentIndex + 1);
+            else if (PreviousLevelPressed() && HasPreviousLevel) LoadLevel(CurrentIndex - 1);
+            else return false;
+            return true;
         }
 
         // ---- Control -----------------------------------------------------------
@@ -250,6 +273,24 @@ namespace HexFluid
             return Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
 #else
             return Input.GetKeyDown(KeyCode.R);
+#endif
+        }
+
+        private static bool NextLevelPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current != null && Keyboard.current.rightArrowKey.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.RightArrow);
+#endif
+        }
+
+        private static bool PreviousLevelPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current != null && Keyboard.current.leftArrowKey.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.LeftArrow);
 #endif
         }
 

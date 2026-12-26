@@ -3565,6 +3565,7 @@ MonoBehaviour:
   buildLoop: {fileID: 11400000, guid: 096437785ffa4d25a5620bc94800e9f6, type: 2}
   floodStartSound: {fileID: 0}
   keyboardShortcuts: 1
+  arrowKeysChangeLevel: 1
   resetInventoryEachLevel: 1
 --- !u!114 &731516380
 MonoBehaviour:
@@ -3683,7 +3684,7 @@ MonoBehaviour:
   holePadding: 0.95
   holeSoftness: 50
   fadeDuration: 0.35
-  font: {fileID: 0}
+  font: {fileID: 11400000, guid: 80a788d44b76c6f4f84e2243a12ef375, type: 2}
   fontSize: 40
   textColor: {r: 1, g: 0.96, b: 0.9, a: 1}
   hintColor: {r: 1, g: 0.85, b: 0.55, a: 1}
@@ -3885,6 +3886,7 @@ MonoBehaviour:
   ringOffset: {x: 34, y: 30}
   ringColor: {r: 0.886, g: 0.741, b: 0.302, a: 1}
   ringBackColor: {r: 0, g: 0, b: 0, a: 0.6}
+  cardScale: 0.75
   font: {fileID: 11400000, guid: 80a788d44b76c6f4f84e2243a12ef375, type: 2}
   paperColor: {r: 0.93, g: 0.88, b: 0.78, a: 1}
   inkColor: {r: 0.07, g: 0.05, b: 0.04, a: 1}
