@@ -155,6 +155,7 @@ Transform:
   - {fileID: 1298978067}
   - {fileID: 1471577620}
   - {fileID: 124290335}
+  - {fileID: 732081443}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &32729151
@@ -3826,6 +3827,72 @@ MonoBehaviour:
   approachLoop: {fileID: 0}
   bossArriveSound: {fileID: 0}
   tableDropSound: {fileID: 0}
+--- !u!1 &732081442
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 732081443}
+  - component: {fileID: 732081444}
+  m_Layer: 0
+  m_Name: RecipePopup
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &732081443
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732081442}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 23931229}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &732081444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732081442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08e612e44acfd9348aa728f594fc6c16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.RecipePopup
+  icons:
+  - resource: 1
+    icon: {fileID: 1965635691, guid: 78fbd5fe4fee7c942aa7f5efd8e6982c, type: 3}
+  - resource: 2
+    icon: {fileID: -666938093, guid: 78fbd5fe4fee7c942aa7f5efd8e6982c, type: 3}
+  - resource: 3
+    icon: {fileID: 21300000, guid: 77557a84f2762824b84a23a55e1e63a2, type: 3}
+  waitBeforeRing: 1
+  ringDuration: 0.6
+  openDuration: 0.14
+  ringSize: 44
+  ringOffset: {x: 34, y: 30}
+  ringColor: {r: 0.886, g: 0.741, b: 0.302, a: 1}
+  ringBackColor: {r: 0, g: 0, b: 0, a: 0.6}
+  font: {fileID: 11400000, guid: 80a788d44b76c6f4f84e2243a12ef375, type: 2}
+  paperColor: {r: 0.93, g: 0.88, b: 0.78, a: 1}
+  inkColor: {r: 0.07, g: 0.05, b: 0.04, a: 1}
+  iconSize: {x: 170, y: 92}
+  titleFontSize: 30
+  amountFontSize: 40
+  gap: 18
+  tilt: -2
 --- !u!1 &763400177
 GameObject:
   m_ObjectHideFlags: 0
