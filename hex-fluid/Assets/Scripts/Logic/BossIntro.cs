@@ -424,7 +424,7 @@ namespace HexFluid
         }
 
         /// <summary>Middle of everything the boss renders, or its pivot if it renders nothing.</summary>
-        private static Vector3 ModelCenter(BossBehaviour boss)
+        internal static Vector3 ModelCenter(BossBehaviour boss)
         {
             var renderers = boss.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return boss.transform.position;

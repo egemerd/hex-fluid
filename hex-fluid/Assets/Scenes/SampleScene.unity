@@ -3245,6 +3245,7 @@ GameObject:
   - component: {fileID: 731516384}
   - component: {fileID: 731516385}
   - component: {fileID: 731516386}
+  - component: {fileID: 731516387}
   m_Layer: 0
   m_Name: HexBoard
   m_TagString: Untagged
@@ -3835,6 +3836,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.ItemUnlocks
   levels: {fileID: 0}
   unlockEverything: 0
+--- !u!114 &731516387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 731516366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 843b65c1ebb1eb6448d38c630ff924e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HexFluid.BossPeek
+  board: {fileID: 0}
+  water: {fileID: 0}
+  turnDuration: 0.6
+  invertWheel: 0
+  lookSound: {fileID: 0}
+  returnSound: {fileID: 0}
 --- !u!1 &732081442
 GameObject:
   m_ObjectHideFlags: 0

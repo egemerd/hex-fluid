@@ -148,6 +148,8 @@ namespace HexFluid
         public SoundSO faceSound;
         public SoundSO swapSound;
 
+        public override bool UsesCamera => cameraLook.IsPlaying;
+
         /// <summary>Moves counted since the level started.</summary>
         public int Moves { get; private set; }
 

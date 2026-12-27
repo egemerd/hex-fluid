@@ -54,6 +54,9 @@ namespace HexFluid
         /// <summary>True between Begin and End: the boss's level is being played.</summary>
         public bool IsActive { get; private set; }
 
+        /// <summary>True while the boss turns the camera itself (a BossCameraLook), so nothing else should (see BossPeek).</summary>
+        public virtual bool UsesCamera => false;
+
         // =====================================================================
         // Hooks: override the ones this boss needs
         // =====================================================================
