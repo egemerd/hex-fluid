@@ -367,8 +367,9 @@ namespace HexFluid
                     _hint.alpha = 0.6f + 0.25f * Mathf.Sin(Time.unscaledTime * 3f);
                 }
 
-                // Input.
-                if (allowSkip && EscPressed()) { _skip = true; yield break; }
+                // Input (not while another popup, like the level list, is up over the tutorial).
+                bool listening = !InputBlocker.BlockedExceptBy(this);
+                if (listening && allowSkip && EscPressed()) { _skip = true; yield break; }
                 if (_skip) yield break;
                 if (_next) { _next = false; yield break; }
 
@@ -385,7 +386,7 @@ namespace HexFluid
                     harvestWait += dt;
                     if (HarvestedStepTile(step) && harvestWait > 0.6f || harvestWait > 3f) yield break;
                 }
-                else if (LeftClicked())
+                else if (listening && LeftClicked())
                 {
                     if (typing && time > 0.1f) typed = letters;            // first click: show the whole text
                     else if (!typing) switch (advance)

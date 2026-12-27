@@ -19,7 +19,8 @@ namespace HexFluid
     /// reaches a city (LostEvent) it plays the same level again.
     ///
     /// Keys: R = restart this level, Esc = back to the first level, right / left arrow =
-    /// next / previous level (these also work during a tutorial, and end it).
+    /// next / previous level (these also work during a tutorial, and end it). F1 lists
+    /// every level to pick one from (see LevelSelect).
     /// Every change is the same in-scene animation: the old tiles fly up, the new
     /// ones drop in (see HexBoard). No scene is ever reloaded.
     ///
