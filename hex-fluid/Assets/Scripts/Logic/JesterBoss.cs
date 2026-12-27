@@ -525,7 +525,7 @@ namespace HexFluid
         /// The top of the tile's hex (board space): the highest renderer that spans the
         /// whole hex (so trees and rocks on it don't count). No tile = the board plane.
         /// </summary>
-        private static float TileTop(HexBoard board, HexCoord c)
+        internal static float TileTop(HexBoard board, HexCoord c)
         {
             var go = board.GetTileObject(c);
             if (go == null) return 0f;
@@ -615,7 +615,7 @@ namespace HexFluid
         }
 
         /// <summary>A flat hex band facing up: inner edge (v=0), bright line (v=0.5), outer edge (v=1).</summary>
-        private static Mesh HexBand(float inner, float line, float outer, string meshName)
+        internal static Mesh HexBand(float inner, float line, float outer, string meshName)
         {
             var v = new Vector3[18];
             var uv = new Vector2[18];
@@ -642,7 +642,7 @@ namespace HexFluid
         }
 
         /// <summary>The six walls of a hex column, open top and bottom. U across each wall, V up it (0..1 for height 'h').</summary>
-        private static Mesh HexPrism(float r, float h, string meshName)
+        internal static Mesh HexPrism(float r, float h, string meshName)
         {
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -668,7 +668,7 @@ namespace HexFluid
         }
 
         /// <summary>A filled flat hex facing up: centre v=0, corners v=1.</summary>
-        private static Mesh HexDisc(float r, string meshName)
+        internal static Mesh HexDisc(float r, string meshName)
         {
             var v = new Vector3[7];
             var uv = new Vector2[7];
@@ -691,7 +691,7 @@ namespace HexFluid
 
         private static Material _glowMat, _beamMat, _poolMat, _moteMat;
 
-        private static Material GlowMaterial()
+        internal static Material GlowMaterial()
         {
             if (_glowMat != null) return _glowMat;
             // Across the band: a sharp bright line with a soft halo either side.
@@ -704,7 +704,7 @@ namespace HexFluid
             return _glowMat;
         }
 
-        private static Material BeamMaterial()
+        internal static Material BeamMaterial()
         {
             if (_beamMat != null) return _beamMat;
             // Up the wall: solid at the foot, fading out at the top. Across: a well-filled wall (so the
@@ -719,7 +719,7 @@ namespace HexFluid
             return _beamMat;
         }
 
-        private static Material PoolMaterial()
+        internal static Material PoolMaterial()
         {
             if (_poolMat != null) return _poolMat;
             // From the middle out: a soft wash that gets a little brighter towards the walls.

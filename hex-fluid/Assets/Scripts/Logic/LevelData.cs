@@ -47,7 +47,7 @@ namespace HexFluid
         public BossBehaviour boss;
 
         [Tooltip("Tiles the boss works on, in the order you picked them. The Jester swaps them round when Start is pressed " +
-                 "(the 1st picked goes to the last one's place, the 2nd to the 1st's...). Pick them in the Level Editor (Boss tab).")]
+                 "(the 1st picked goes to the last one's place, the 2nd to the 1st's...). The Watchmaker visits them in this order, one per move. Pick them in the Level Editor (Boss tab).")]
         public List<HexCoord> bossTiles = new List<HexCoord>();
 
         /// <summary>True if this is a boss level with a boss assigned, so there's something to spawn.</summary>

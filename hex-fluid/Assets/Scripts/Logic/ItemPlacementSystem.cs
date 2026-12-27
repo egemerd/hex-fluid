@@ -76,6 +76,7 @@ namespace HexFluid
             if (board == null) return;
             board.LevelLoaded += OnLevelLoaded;
             board.LevelUnloading += FlyAwayAll;
+            board.TileBroken += OnTileBroken;
         }
 
         private void OnDisable()
@@ -84,6 +85,7 @@ namespace HexFluid
             if (board == null) return;
             board.LevelLoaded -= OnLevelLoaded;
             board.LevelUnloading -= FlyAwayAll;
+            board.TileBroken -= OnTileBroken;
         }
 
         /// <summary>
@@ -94,16 +96,31 @@ namespace HexFluid
         {
             if (ResourceRules.KeepsTileWhenHarvested(type)) return;   // the tile stays (e.g. metal): items keep standing
 
-            var knocked = new List<PlacedItem>();
-            foreach (var p in _items)
-                foreach (var e in p.edges)
-                    if (e.from == c || e.to == c) { knocked.Add(p); break; }
-
-            foreach (var p in knocked)
+            foreach (var p in ItemsTouching(c))
             {
                 RemoveEdge(p.a, p.b);
                 if (crafting != null) crafting.Add(p.def);
             }
+        }
+
+        /// <summary>True while items are being destroyed with their tile: ItemRemoved then means "lost", not "back in the stock".</summary>
+        public bool DestroyingItems { get; private set; }
+
+        /// <summary>A tile was smashed off the board (e.g. by a boss): what stood on its edges is lost with it.</summary>
+        private void OnTileBroken(HexCoord c)
+        {
+            DestroyingItems = true;
+            foreach (var p in ItemsTouching(c)) RemoveEdge(p.a, p.b);
+            DestroyingItems = false;
+        }
+
+        private List<PlacedItem> ItemsTouching(HexCoord c)
+        {
+            var touching = new List<PlacedItem>();
+            foreach (var p in _items)
+                foreach (var e in p.edges)
+                    if (e.from == c || e.to == c) { touching.Add(p); break; }
+            return touching;
         }
 
         /// <summary>A harvested resource tile that was destroyed, so it can't hold anything (a harvested metal tile stays).</summary>

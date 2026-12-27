@@ -75,6 +75,9 @@ namespace HexFluid
         /// <summary>The current level's harvest limit (set on the level asset). 0 = unlimited.</summary>
         public int MaxHarvests => Level != null ? Level.maxHarvests : 0;
 
+        /// <summary>The player chose a tile to harvest: it's taken, but the pickaxe hasn't landed yet (that's Harvested).</summary>
+        public event Action<HexCoord> HarvestStarted;
+
         /// <summary>Per harvest: (tile, resource type, amount added).</summary>
         public event Action<HexCoord, ResourceType, int> Harvested;
 
@@ -218,6 +221,7 @@ namespace HexFluid
             _harvested.Add(c);           // reserved now: can't be clicked twice while the pickaxe flies
             HarvestCount++;
             Changed?.Invoke();
+            HarvestStarted?.Invoke(c);
 
             if (pickaxes == null || !pickaxes.Strike(c, () => CompleteHarvest(c, type, amount)))
                 CompleteHarvest(c, type, amount);

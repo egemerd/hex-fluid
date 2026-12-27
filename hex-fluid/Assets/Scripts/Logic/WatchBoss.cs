@@ -5,7 +5,8 @@ using UnityEngine;
 namespace HexFluid
 {
     /// <summary>
-    /// The Watchmaker, the second boss. No abilities yet: this moves his arms and his cane.
+    /// The Watchmaker, the second boss. This file moves his arms and his cane; what he does to
+    /// the board (his round of strikes) is in WatchBossStrikes.cs.
     ///   - Before his level starts (the boss intro) he holds the cane upright in one hand
     ///     and keeps the other in front of his waist.
     ///   - When the level starts he reaches over the table, lays the cane on it, lets go,
@@ -18,7 +19,7 @@ namespace HexFluid
     ///
     /// To see the poses without playing: the component's menu (three dots) has two Previews.
     /// </summary>
-    public class WatchBoss : BossBehaviour
+    public partial class WatchBoss : BossBehaviour
     {
         [Serializable]
         public class Arm
@@ -135,9 +136,14 @@ namespace HexFluid
         {
             HoldCane();
             StartCoroutine(LayCaneDown());
+            BeginStrikes();
         }
 
-        protected override void OnBossEnd() => StopAllCoroutines();
+        protected override void OnBossEnd()
+        {
+            StopAllCoroutines();
+            EndStrikes();
+        }
 
         // ---- Moves -------------------------------------------------------------
 

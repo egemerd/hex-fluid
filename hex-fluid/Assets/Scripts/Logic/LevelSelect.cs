@@ -32,6 +32,8 @@ namespace HexFluid
         [Header("Card (sizes in pixels at 1080p)")]
         [Tooltip("Empty = the TMP default.")]
         public TMP_FontAsset font;
+        [Tooltip("Font of the level names. Empty = LiberationSans, where 1 and l look different (in the typewriter font they don't).")]
+        public TMP_FontAsset nameFont;
         [Min(1)] public int columns = 4;
         public Vector2 cellSize = new Vector2(320f, 74f);
         public float spacing = 14f;
@@ -239,16 +241,17 @@ namespace HexFluid
             hover.callback.AddListener(_ => { if (button.interactable) button.Select(); });
             rect.gameObject.AddComponent<EventTrigger>().triggers.Add(hover);
 
-            var number = NewText("Number", rect, (index + 1).ToString(), fontSize, TextAlignmentOptions.Center);
-            Column(number.rectTransform, 0f, 58f);
-            var label = NewText("Name", rect, level != null ? level.name : "(empty)", fontSize, TextAlignmentOptions.MidlineLeft);
+            // Just the asset's name, as in the Project window: a list number beside it reads as part of the name.
+            var label = NewText("Name", rect, level != null ? level.name : "(empty)", fontSize, TextAlignmentOptions.Left);
+            var plain = nameFont != null ? nameFont : Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (plain != null) label.font = plain;
             bool boss = level != null && level.isBoss;
-            Column(label.rectTransform, 58f, cellSize.x - 58f - (boss ? 74f : 10f));
+            Column(label.rectTransform, 20f, cellSize.x - 20f - (boss ? 74f : 10f));
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;
             label.fontSizeMin = fontSize * 0.5f;
             label.fontSizeMax = fontSize;
-            if (current) number.color = label.color = currentColor;
+            if (current) label.color = currentColor;
             if (boss)
             {
                 var tag = NewText("Boss", rect, "BOSS", fontSize * 0.65f, TextAlignmentOptions.Center);

@@ -1288,6 +1288,28 @@ MonoBehaviour:
   placeHold: 0.2
   returnDuration: 0.7
   placeSound: {fileID: 0}
+  countHarvests: 1
+  countItemPlacements: 1
+  countTileMoves: 1
+  stepBackOnPickUp: 1
+  dangerColor: {r: 0.86, g: 0.22, b: 0.14, a: 1}
+  targetColor: {r: 0.56, g: 0.32, b: 0.86, a: 1}
+  waitingColor: {r: 0.78, g: 0.62, b: 0.3, a: 1}
+  emptyAlpha: 0.35
+  markerLift: 0.03
+  markerFadeDuration: 0.5
+  beamHeight: 2.4
+  beamRiseDuration: 0.35
+  numberFont: {fileID: 11400000, guid: 80a788d44b76c6f4f84e2243a12ef375, type: 2}
+  numberSize: 7
+  numberHeight: 1.1
+  breakTimes: {x: 0.25, y: 0.2}
+  breakShake: 0.12
+  cameraShakeDuration: 0.25
+  cameraShakeStrength: 0.18
+  startStrikeWaits: {x: 0.35, y: 0.7}
+  strikeSound: {fileID: 0}
+  tickSound: {fileID: 0}
 --- !u!1 &4725658343197222236
 GameObject:
   m_ObjectHideFlags: 0

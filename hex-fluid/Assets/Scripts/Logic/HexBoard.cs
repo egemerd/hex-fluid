@@ -508,6 +508,34 @@ namespace HexFluid
             return true;
         }
 
+        /// <summary>Fires after BreakTile took a tile off the board (its spot is a hole now).</summary>
+        public event System.Action<HexCoord> TileBroken;
+
+        /// <summary>
+        /// Takes the tile at 'c' off the board for good (e.g. smashed by a boss): a hole is
+        /// left, which water, items and the player treat like any spot without a tile. Only
+        /// the runtime copy of the level changes. 'tile' is its object, still standing where
+        /// it was: whoever broke it shows it breaking and destroys it.
+        /// </summary>
+        public bool BreakTile(HexCoord c, out GameObject tile)
+        {
+            tile = null;
+            if (Level == null || !Level.HasTile(c)) return false;
+
+            Level.tiles.Remove(Level.GetTile(c));
+            Level.edges.RemoveAll(e => e.a == c || e.b == c);
+            Level.BuildLookups();
+
+            if (_tileObjects.TryGetValue(c, out tile))
+            {
+                _tileObjects.Remove(c);
+                if (tile) _leaving.Add(tile);            // the next Build cleans it up if nobody did
+            }
+
+            TileBroken?.Invoke(c);
+            return true;
+        }
+
         /// <summary>Fires after PermuteTiles moved tiles round (spots, where each one's tile went).</summary>
         public event System.Action<IReadOnlyList<HexCoord>, IReadOnlyList<HexCoord>> TilesPermuted;
 

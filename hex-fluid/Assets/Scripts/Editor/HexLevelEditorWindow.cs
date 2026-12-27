@@ -486,11 +486,16 @@ namespace HexFluid.EditorTools
 
         private int _bossPreviewMoves = 1;
 
+        /// <summary>The Watchmaker visits the Boss Tiles in order instead of swapping them.</summary>
+        private bool IsWatchBoss => level.boss is WatchBoss;
+
         private void DrawBossTileControls()
         {
             var list = level.bossTiles;
             EditorGUILayout.LabelField("Click tiles in the order you want them. Click a picked tile again to take it out.", EditorStyles.wordWrappedLabel);
-            EditorGUILayout.LabelField("Outline = the tile's own colour. Filled middle = the colour of the Boss Tile that comes here ('←4': tile 4 lands here); in the game this is a column of light. At the start every tile stays put; every move turns the swap one more place round.", EditorStyles.wordWrappedMiniLabel);
+            if (IsWatchBoss)
+                EditorGUILayout.LabelField("The Watchmaker goes round these tiles in this order, one step per move, then starts again at 1. If the target still has its resource when the player moves on, he smashes it. On Start he smashes the target whatever it is. Source, goal and city tiles are never smashed. The filled tile is the target after 'Preview after moves'.", EditorStyles.wordWrappedMiniLabel);
+            else EditorGUILayout.LabelField("Outline = the tile's own colour. Filled middle = the colour of the Boss Tile that comes here ('←4': tile 4 lands here); in the game this is a column of light. At the start every tile stays put; every move turns the swap one more place round.", EditorStyles.wordWrappedMiniLabel);
             _bossPreviewMoves = EditorGUILayout.IntSlider(new GUIContent("Preview after moves", "Show the swap as it would be after this many moves."),
                                                           _bossPreviewMoves, 0, Mathf.Max(1, list.Count - 1));
 
@@ -513,8 +518,8 @@ namespace HexFluid.EditorTools
             EditorGUILayout.EndHorizontal();
 
             if (!level.isBoss) EditorGUILayout.HelpBox("Tick 'Boss level' above: these tiles only do something on a boss level.", MessageType.Info);
-            else if (!(level.boss is JesterBoss)) EditorGUILayout.HelpBox("This level's boss isn't the Jester: it may not use these tiles.", MessageType.Info);
-            if (list.Count == 1) EditorGUILayout.HelpBox("Pick at least 2 tiles to have something to swap.", MessageType.Warning);
+            else if (!(level.boss is JesterBoss) && !IsWatchBoss) EditorGUILayout.HelpBox("This level's boss isn't the Jester: it may not use these tiles.", MessageType.Info);
+            if (list.Count == 1 && !IsWatchBoss) EditorGUILayout.HelpBox("Pick at least 2 tiles to have something to swap.", MessageType.Warning);
         }
 
         private void ApplyBossTileClick(HexCoord c)
@@ -546,7 +551,14 @@ namespace HexFluid.EditorTools
 
                 // The light column: the colour of the tile that comes here.
                 Color c = BossTileColor(arriving);
-                Handles.color = new Color(c.r, c.g, c.b, full ? 0.75f : 0.5f);
+                bool lit = true;
+                if (IsWatchBoss)
+                {
+                    c = ((WatchBoss)level.boss).targetColor;
+                    lit = i == _bossPreviewMoves % n;         // only the target is lit
+                    arriving = i;                             // nothing swaps: just this tile's place in the order
+                }
+                Handles.color = new Color(c.r, c.g, c.b, !lit ? 0f : full ? 0.75f : 0.5f);
                 var hex = new Vector3[6];
                 for (int k = 0; k < 6; k++)
                 {
