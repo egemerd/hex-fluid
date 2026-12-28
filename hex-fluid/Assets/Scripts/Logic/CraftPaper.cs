@@ -107,6 +107,17 @@ namespace HexFluid
         /// <summary>True while this stand's item is the one being built with.</summary>
         public bool IsChosen => placer != null && item != null && placer.Selected == item;
 
+        /// <summary>
+        /// The tutorial that is asking the player to take this item (null = none). It can
+        /// then be clicked although the tutorial keeps the rest of the input off.
+        /// </summary>
+        public object AllowedBy { get; set; }
+
+        /// <summary>A tutorial is talking about this item: it's out of the dark even if you can't pay for one yet.</summary>
+        public bool Showcased { get; set; }
+
+        private bool InputOff => InputBlocker.BlockedExceptBy(AllowedBy);
+
         /// <summary>One material of the model or the stand, and its own colour.</summary>
         private struct Tinted
         {
@@ -189,9 +200,9 @@ namespace HexFluid
             if (!_onTable) { IsHovered = false; return; }
             if (cam == null) return;
 
-            IsHovered = !InputBlocker.Blocked && RaycastHitsSelf();
+            IsHovered = !InputOff && RaycastHitsSelf();
             if (IsHovered && LeftPressed()) OnLeftClick();
-            else if (IsChosen && !Available && !InputBlocker.Blocked) placer.Select(null);   // its resources went elsewhere
+            else if (IsChosen && !Available && !InputOff) placer.Select(null);   // its resources went elsewhere
 
             // Everything eases on unscaled time, so it still reacts during a hit-stop.
             float dt = Time.unscaledDeltaTime;
@@ -199,8 +210,8 @@ namespace HexFluid
             bool chosen = IsChosen;
 
             transform.localScale = Vector3.Lerp(transform.localScale, _baseScale * (IsHovered ? hoverScale : 1f), k);
-            _light = Mathf.Lerp(_light, chosen ? 1f : IsHovered && Available ? hoverGlow : 0f, k);
-            _dim = Mathf.Lerp(_dim, Available ? 0f : 1f, k);
+            _light = Mathf.Lerp(_light, chosen ? 1f : Showcased || (IsHovered && Available) ? hoverGlow : 0f, k);
+            _dim = Mathf.Lerp(_dim, Available || Showcased ? 0f : 1f, k);
 
             Lift(chosen, dt);
             Paint();

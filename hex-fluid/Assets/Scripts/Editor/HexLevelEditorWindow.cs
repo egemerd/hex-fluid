@@ -395,8 +395,13 @@ namespace HexFluid.EditorTools
                         && !(f == TutorialFocus.Tiles && HasResourceTile(step.FindPropertyRelative("tiles")))
                         && !(f == TutorialFocus.Resource && HasResource((ResourceType)step.FindPropertyRelative("resource").intValue)))
                         EditorGUILayout.HelpBox("'Harvest Focused Tile' needs Focus = Tiles with at least one resource tile in the list, or Focus = Resource with that resource on the board.", MessageType.Warning);
-                    if (f == TutorialFocus.Item && step.FindPropertyRelative("item").objectReferenceValue == null)
-                        EditorGUILayout.HelpBox("Pick the item to show.", MessageType.Warning);
+                    var adv = (TutorialAdvance)step.FindPropertyRelative("advance").enumValueIndex;
+                    bool usesItem = adv == TutorialAdvance.TakeItem || adv == TutorialAdvance.PlaceItem;
+                    if (usesItem && f != TutorialFocus.Item) EditorGUILayout.PropertyField(step.FindPropertyRelative("item"));
+                    if ((f == TutorialFocus.Item || usesItem) && step.FindPropertyRelative("item").objectReferenceValue == null)
+                        EditorGUILayout.HelpBox("Pick the item.", MessageType.Warning);
+                    if (adv == TutorialAdvance.PlaceItem && (f != TutorialFocus.Tiles || step.FindPropertyRelative("tiles").arraySize < 2))
+                        EditorGUILayout.HelpBox("'Place Item' needs Focus = Tiles with the two tiles on either side of the edge.", MessageType.Warning);
                 }
                 else
                 {

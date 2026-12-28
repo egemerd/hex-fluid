@@ -101,8 +101,13 @@ namespace HexFluid
             bool building = placer != null && placer.Selected != null;
             SetSuppress(suppressTileLiftWhileBuilding && building);
 
-            if (!showGhost || !building || items == null || InputBlocker.Blocked
-                || !placer.TryGetTargetUnderMouse(out var def, out var a, out var b))
+            ItemDefinition def = null;
+            HexCoord a = default, b = default;
+            bool show = showGhost && building && items != null && !placer.InputOff;
+            // A tutorial asks for one edge: the ghost waits there, to show where to click.
+            if (show && placer.HasOnlyEdge) { def = placer.Selected; a = placer.OnlyA; b = placer.OnlyB; }
+            else if (show) show = placer.TryGetTargetUnderMouse(out def, out a, out b);
+            if (!show)
             {
                 HideAll();
                 return;

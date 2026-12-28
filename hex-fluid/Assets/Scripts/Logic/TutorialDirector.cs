@@ -20,7 +20,8 @@ namespace HexFluid
     ///   - the step's text types in over a soft shadow (at the bottom, or the top if the
     ///     highlighted thing is down there),
     ///   - and it waits for the player: a left click, harvesting the highlighted tile,
-    ///     or pressing the Start button.
+    ///     taking an item from its stand, putting it on the highlighted edge, or pressing
+    ///     the Start button.
     /// Then the camera goes back to the board view and the game carries on.
     ///
     /// While a tutorial plays, the game's own input is off (InputBlocker): only what the
@@ -34,6 +35,7 @@ namespace HexFluid
         [Header("References (auto-found if empty)")]
         public HexBoard board;
         public HexHarvester harvester;
+        public EdgeItemPlacer placer;
 
         [Tooltip("The Start button. Empty = the 3D button whose On Click calls WaterSimulation.StartSimulation.")]
         public PressableButton3D startButton;
@@ -104,6 +106,8 @@ namespace HexFluid
         public string clickHint = "Left click to continue";
         public string harvestHint = "Click the highlighted tile";
         public string startHint = "Press the button";
+        public string takeHint = "Click the item on the table";
+        public string placeHint = "Click the green edge";
         public string skipHint = "Esc: skip tutorial";
 
         [Header("Audio (optional)")]
@@ -150,6 +154,7 @@ namespace HexFluid
             if (board == null) board = GetComponent<HexBoard>();
             if (board == null) board = FindFirstObjectByType<HexBoard>();
             if (harvester == null) harvester = FindFirstObjectByType<HexHarvester>();
+            if (placer == null) placer = FindFirstObjectByType<EdgeItemPlacer>();
         }
 
         private void OnEnable()
@@ -218,6 +223,7 @@ namespace HexFluid
         {
             if (_run != null) StopCoroutine(_run);
             _run = null;
+            EndItemStep();
             if (_homeSaved && _cam != null)
             {
                 _cam.transform.rotation = _homeRot;
@@ -266,6 +272,7 @@ namespace HexFluid
             foreach (var step in data.ActiveSteps())
             {
                 yield return RunStep(step, first, s => pressStart = s);
+                EndItemStep();
                 first = false;
                 if (_skip || pressStart) break;
             }
@@ -307,6 +314,16 @@ namespace HexFluid
                 Debug.LogWarning("TutorialDirector: a 'Harvest Focused Tile' step has no harvestable tile (Focus = Tiles or Resource); it waits for a click instead.", this);
                 advance = TutorialAdvance.Click;
             }
+            if ((advance == TutorialAdvance.TakeItem || advance == TutorialAdvance.PlaceItem) && !BeginItemStep(step, advance))
+            {
+                Debug.LogWarning($"TutorialDirector: a '{advance}' step can't be done here (it needs an Item the player can pay for by then" +
+                                 (advance == TutorialAdvance.PlaceItem ? ", and two neighbouring Tiles with a free edge" : " and a stand for it on the table") +
+                                 "); it waits for a click instead.", this);
+                advance = TutorialAdvance.Click;
+            }
+
+            var shownPaper = step.focus == TutorialFocus.Item ? PaperFor(step.item) : null;
+            if (shownPaper != null) shownPaper.Showcased = true;
 
             Sfx.Play(stepSound);
             var targets = new List<Bounds>();
@@ -328,6 +345,8 @@ namespace HexFluid
             {
                 TutorialAdvance.HarvestFocusedTile => harvestHint,
                 TutorialAdvance.PressStartButton => startHint,
+                TutorialAdvance.TakeItem => takeHint,
+                TutorialAdvance.PlaceItem => placeHint,
                 _ => clickHint,
             };
             _hint.alpha = 0f;
@@ -337,6 +356,7 @@ namespace HexFluid
             _harvestedTiles.Clear();
             bool waitingHarvest = false;
             float harvestWait = 0f;
+            float itemWait = -1f;            // counts up once the item was taken / placed
 
             while (true)
             {
@@ -347,7 +367,7 @@ namespace HexFluid
                 float k = Ease(time / cameraMoveDuration);
                 _cam.transform.rotation = Quaternion.Slerp(fromRot, toRot, k);
                 _cam.fieldOfView = Mathf.Lerp(fromFov, toFov, k);
-                if (first) SetFade(Mathf.Clamp01(time / Mathf.Max(fadeDuration, 1e-3f)));
+                SetFade(first ? Mathf.Clamp01(time / Mathf.Max(fadeDuration, 1e-3f)) : 1f);   // 1: also if the first step was clicked away mid-fade
 
                 // Spotlight follows the targets (the camera moves, tiles may bob).
                 targets.Clear();
@@ -381,7 +401,20 @@ namespace HexFluid
                     _hint.text = "";
                 }
 
-                if (waitingHarvest)
+                // The item's stand and the placer handle their own clicks: just see that it happened.
+                if (itemWait < 0f && ItemStepDone(step, advance))
+                {
+                    EndItemStep();
+                    itemWait = 0f;
+                    _hint.text = "";
+                }
+
+                if (itemWait >= 0f)
+                {
+                    itemWait += dt;
+                    if (itemWait > 0.6f) yield break;               // time to see it lift off / land
+                }
+                else if (waitingHarvest)
                 {
                     harvestWait += dt;
                     if (HarvestedStepTile(step) && harvestWait > 0.6f || harvestWait > 3f) yield break;
@@ -409,6 +442,44 @@ namespace HexFluid
                 }
                 yield return null;
             }
+        }
+
+        // ---- Taking and placing an item ----------------------------------------
+
+        /// <summary>Lets the player do just what the step asks: click this item's stand, or build on this one edge.</summary>
+        private bool BeginItemStep(TutorialStep step, TutorialAdvance advance)
+        {
+            if (placer == null || placer.crafting == null || step.item == null || !placer.crafting.CanUse(step.item)) return false;
+
+            if (advance == TutorialAdvance.TakeItem)
+            {
+                var paper = PaperFor(step.item);
+                if (paper == null) return false;
+                placer.Select(null);
+                paper.AllowedBy = this;
+                return true;
+            }
+
+            if (step.tiles == null || step.tiles.Count < 2 || placer.items == null
+                || !placer.items.CanPlace(step.item, step.tiles[0], step.tiles[1])) return false;
+            placer.Select(step.item);                               // normally still in hand from the step before
+            placer.AllowOnlyEdge(this, step.tiles[0], step.tiles[1]);
+            return true;
+        }
+
+        private bool ItemStepDone(TutorialStep step, TutorialAdvance advance) => advance switch
+        {
+            TutorialAdvance.TakeItem => placer.Selected == step.item,
+            TutorialAdvance.PlaceItem => placer.items.EdgeItemDef(step.tiles[0], step.tiles[1]) == step.item,
+            _ => false,
+        };
+
+        /// <summary>Takes back everything a step allowed or lit up (stands, the one edge).</summary>
+        private void EndItemStep()
+        {
+            if (placer != null && placer.HasOnlyEdge) placer.AllowEveryEdge();
+            foreach (var paper in _papers.Values)
+                if (paper != null) { paper.AllowedBy = null; paper.Showcased = false; }
         }
 
         // ---- Targets -----------------------------------------------------------

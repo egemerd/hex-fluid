@@ -24,6 +24,8 @@ namespace HexFluid
         Click = 0,               // left click anywhere
         HarvestFocusedTile = 1,  // harvest one of the step's tiles (only those can be clicked)
         PressStartButton = 2,    // press the Start button: the tutorial ends and the water starts
+        TakeItem = 3,            // click the step's item on the table to pick it up
+        PlaceItem = 4,           // put the step's item on the edge between the step's first two tiles
     }
 
     /// <summary>One step: where to look, what to say, and what the player must do to go on.</summary>
@@ -42,7 +44,7 @@ namespace HexFluid
         [Tooltip("Focus = Scene Object: the name of the object in the scene to highlight.")]
         public string sceneObjectName = "";
 
-        [Tooltip("Focus = Item: the item whose recipe paper on the table gets lit up (Barricade, Bridge, Pipe, Tile Mover...).\n" +
+        [Tooltip("Focus = Item, or Take Item / Place Item: which item (Barricade, Bridge, Pipe, Tile Mover...). Focus = Item lights up its stand on the table.\n" +
                  "In the text, {item} is replaced by its name and {recipe} by what it costs (e.g. 1 Metal + 1 Wood).")]
         public ItemDefinition item;
 
@@ -53,7 +55,9 @@ namespace HexFluid
         [Tooltip("What the player does to go on.\n" +
                  "Click: left click anywhere.\n" +
                  "Harvest Focused Tile: harvest one of this step's tiles (other clicks do nothing).\n" +
-                 "Press Start Button: press the Start button; the tutorial ends and the water starts.")]
+                 "Press Start Button: press the Start button; the tutorial ends and the water starts.\n" +
+                 "Take Item: click this step's Item on its stand (harvest what it costs in an earlier step).\n" +
+                 "Place Item: put this step's Item on the edge between the first two Tiles (a see-through copy shows where).")]
         public TutorialAdvance advance = TutorialAdvance.Click;
 
         [Tooltip("Show this step only when the tutorial is ticked 'Is First Tutorial' (e.g. the Start button, explained once at the very beginning of the game).")]

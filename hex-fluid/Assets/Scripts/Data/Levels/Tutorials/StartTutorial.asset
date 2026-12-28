@@ -15,13 +15,33 @@ MonoBehaviour:
   isFirstTutorial: 1
   introduces: 01000000
   steps:
+  - text: This is the source. The water starts here and always runs downwards.
+    focus: 4
+    tiles: []
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: These are empty tiles. Water runs over them to every tile below.
+    focus: 1
+    tiles:
+    - q: 2
+      r: -4
+    - q: 2
+      r: -3
+    - q: 1
+      r: -2
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
   - text: These are the cities. The water must NEVER reach them.
     focus: 2
-    tiles:
-    - q: 0
-      r: -2
-    - q: 1
-      r: -1
+    tiles: []
     sceneObjectName: 
     item: {fileID: 0}
     resource: 1
@@ -30,16 +50,34 @@ MonoBehaviour:
     cameraFocus: 0.6
   - text: This is the graveyard. Lead the water here to win.
     focus: 3
-    tiles:
-    - q: 2
-      r: -2
+    tiles: []
     sceneObjectName: 
     item: {fileID: 0}
     resource: 1
     advance: 0
     onlyInFirstTutorial: 0
     cameraFocus: 0.6
-  - text: 'Harvest this tile: click it to collect its resources.'
+  - text: 'This is {resource}. Water runs over it until you harvest it: then the
+      tile is gone.'
+    focus: 8
+    tiles: []
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: This is the {item}. Put it on an edge to stop the water there. It costs
+      {recipe}.
+    focus: 7
+    tiles: []
+    sceneObjectName: 
+    item: {fileID: 11400000, guid: 26c6eb700f7383642a75a566557f62b5, type: 2}
+    resource: 1
+    advance: 0
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.5
+  - text: Now your turn. Click this Wood to harvest it.
     focus: 1
     tiles:
     - q: 0
@@ -50,21 +88,58 @@ MonoBehaviour:
     advance: 1
     onlyInFirstTutorial: 0
     cameraFocus: 0.6
-  - text: When you are ready, press this button to set the water off.
+  - text: Harvest this one too. Now the water can't reach the city below them.
+    focus: 1
+    tiles:
+    - q: 1
+      r: -3
+    sceneObjectName: 
+    item: {fileID: 0}
+    resource: 1
+    advance: 1
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: 'You have 2 Wood: enough for two. Click the {item} to pick it up.'
+    focus: 7
+    tiles: []
+    sceneObjectName: 
+    item: {fileID: 11400000, guid: 26c6eb700f7383642a75a566557f62b5, type: 2}
+    resource: 1
+    advance: 3
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.5
+  - text: 'Block the way from the graveyard to the city: click the edge between them.'
+    focus: 1
+    tiles:
+    - q: 2
+      r: -2
+    - q: 1
+      r: -1
+    sceneObjectName: 
+    item: {fileID: 11400000, guid: 26c6eb700f7383642a75a566557f62b5, type: 2}
+    resource: 1
+    advance: 4
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: The water can still get in from this tile. Put your second {item} here.
+    focus: 1
+    tiles:
+    - q: 1
+      r: -2
+    - q: 1
+      r: -1
+    sceneObjectName: 
+    item: {fileID: 11400000, guid: 26c6eb700f7383642a75a566557f62b5, type: 2}
+    resource: 1
+    advance: 4
+    onlyInFirstTutorial: 0
+    cameraFocus: 0.6
+  - text: Both cities are safe. Press this button to set the water off!
     focus: 5
     tiles: []
     sceneObjectName: 
     item: {fileID: 0}
     resource: 1
-    advance: 0
-    onlyInFirstTutorial: 1
-    cameraFocus: 0.45
-  - text: Put on the edges to prevent the water flow. It costs 1 wood.
-    focus: 6
-    tiles: []
-    sceneObjectName: BarricadeUI
-    item: {fileID: 0}
-    resource: 1
-    advance: 0
-    onlyInFirstTutorial: 1
+    advance: 2
+    onlyInFirstTutorial: 0
     cameraFocus: 0.45

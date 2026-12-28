@@ -52,6 +52,30 @@ namespace HexFluid
         /// <summary>The item currently armed for placing (set by the craft bar).</summary>
         public ItemDefinition Selected { get; private set; }
 
+        /// <summary>
+        /// Set while a tutorial asks the player to build on one edge: only that edge can be
+        /// built on, and it works although the tutorial keeps the rest of the input off.
+        /// </summary>
+        public bool HasOnlyEdge { get; private set; }
+        public HexCoord OnlyA { get; private set; }
+        public HexCoord OnlyB { get; private set; }
+        private object _allowedBy;
+
+        /// <summary>Is the mouse off for building right now (a popup is open, or a tutorial that isn't about building)?</summary>
+        public bool InputOff => InputBlocker.BlockedExceptBy(_allowedBy);
+
+        public void AllowOnlyEdge(object owner, HexCoord a, HexCoord b)
+        {
+            _allowedBy = owner; OnlyA = a; OnlyB = b; HasOnlyEdge = true;
+        }
+
+        public void AllowEveryEdge()
+        {
+            _allowedBy = null; HasOnlyEdge = false;
+        }
+
+        private bool IsOnlyEdge(HexCoord a, HexCoord b) => (a == OnlyA && b == OnlyB) || (a == OnlyB && b == OnlyA);
+
         private LevelData Level => board != null ? board.Level : null;
         private Transform BoardT => board != null ? board.transform : transform;
         private float HexSize => Level != null ? Level.hexSize : 1f;
@@ -94,12 +118,12 @@ namespace HexFluid
 
         private void Update()
         {
-            if (!placementEnabled || Level == null || items == null || InputBlocker.Blocked) return;
+            if (!placementEnabled || Level == null || items == null || InputOff) return;
             if (cam == null) return;
             if (Selected is TileMoverItem) return;   // a tile item, not an edge one: TileMoveTool handles its clicks
 
             if (LeftPressed()) TryPlaceUnderMouse();
-            else if (RightPressed()) TryPickUpUnderMouse();
+            else if (RightPressed() && !HasOnlyEdge) TryPickUpUnderMouse();
         }
 
         /// <summary>
@@ -115,6 +139,7 @@ namespace HexFluid
             if (def is TileMoverItem) return false;                            // not placed on an edge (TileMoveTool)
             if (crafting == null || !crafting.CanUse(def)) return false;      // none left and can't pay for one
             if (!PickEdge(out a, out b)) return false;
+            if (HasOnlyEdge && !IsOnlyEdge(a, b)) return false;               // the tutorial asks for one edge
             if (def is TunnelItem) RunDownScreen(def, ref a, ref b);
             else if (def is PipeItem) PointUphill(ref a, ref b);
             return true;
