@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 05720ce37aca18741af2c756fe75983c, type: 3}
-  m_Name: YeniLevel3
+  m_Name: YeniLevel3-MetalTuto
   m_EditorClassIdentifier: Assembly-CSharp::HexFluid.LevelData
   hexSize: 1
   tiles:
