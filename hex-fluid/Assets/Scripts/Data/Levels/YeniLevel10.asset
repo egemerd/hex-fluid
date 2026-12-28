@@ -143,11 +143,11 @@ MonoBehaviour:
     resourceAmount: 0
     customTag: 
   - coord:
-      q: -1
-      r: 5
+      q: 1
+      r: 4
     modelIndex: -1
     role: 4
-    resource: 2
+    resource: 3
     resourceAmount: 1
     customTag: 
   edges: []

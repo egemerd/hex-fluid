@@ -12,7 +12,8 @@ namespace HexFluid
     ///   - Water starts at every Source tile.
     ///   - It only enters a neighbor that is lower down the board (the flow direction).
     ///   - What an item does to an edge comes from the item itself (GetEdgeFlow):
-    ///     Block stops it, Force funnels it across even if not downhill. A Force edge
+    ///     Block stops it, Force funnels it across even if not downhill (a tunnel),
+    ///     ForceDown funnels it too but only downhill (a bridge). A Force edge
     ///     only pushes water AWAY from the side it arrived on, never back over itself.
     ///     Where forced water lands also comes from the item (GetFlowTarget): the
     ///     neighbour across the edge, or further for a tunnel, which skips the tile
@@ -534,7 +535,9 @@ namespace HexFluid
         {
             if (items == null) return EdgeFlow.Default;
             if (_cameFrom.TryGetValue(cur, out var from) && from.Contains(FlowTarget(cur, n))) return EdgeFlow.Default;
-            return items.GetEdgeFlow(cur, n);
+            EdgeFlow flow = items.GetEdgeFlow(cur, n);
+            if (flow == EdgeFlow.ForceDown) flow = IsDownhill(cur, n) ? EdgeFlow.Force : EdgeFlow.Default;   // a bridge never carries water up
+            return flow;
         }
 
         /// <summary>Where water forced across cur->n lands: n, or further (a tunnel's far end).</summary>

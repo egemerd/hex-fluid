@@ -15,10 +15,12 @@ namespace HexFluid
     ///   Lift    = water may ALSO cross this edge uphill (ignoring the downhill
     ///             rule), one tile, while the tile's other directions keep flowing
     ///             as normal (e.g. a pipe). A Force edge on the same tile wins.
+    ///   ForceDown = like Force, but only from the upper tile to the lower one. Water in
+    ///             the lower tile doesn't notice it (e.g. a bridge).
     /// Add new values here only for a genuinely new behaviour; existing items
     /// keep working because they return what they always returned.
     /// </summary>
-    public enum EdgeFlow { Default, Block, Force, Lift }
+    public enum EdgeFlow { Default, Block, Force, Lift, ForceDown }
 
     [Serializable]
     public struct ResourceCost
