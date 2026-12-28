@@ -10,7 +10,8 @@ namespace HexFluid
     ///   - Before his level starts (the boss intro) he holds the cane upright in one hand
     ///     and keeps the other in front of his waist.
     ///   - When the level starts he reaches over the table, lays the cane on it, lets go,
-    ///     and rests both hands on the edge of the table.
+    ///     and rests both hands on the edge of the table. With 'Strike With Cane' on he keeps
+    ///     hold of it instead, and hits the tiles with it (WatchBossCane.cs).
     ///
     /// The arms are bones without an Animator: every frame each arm is bent so that its
     /// sleeve ends at the wrist (two-bone IK). All the poses are fields below. The poses
@@ -41,12 +42,16 @@ namespace HexFluid
             public Vector3 wrist;
             public Quaternion rotation;   // identity = palm down, fingers towards the player
             public float curl;            // degrees each finger joint is bent
+            public float slide;           // where he holds the cane: this far from its usual grip, + towards the knob
+            public Vector3 deeper;        // how much deeper in the hand the cane sits than 'grip' (a tight fist)
 
             public static HandPose Lerp(HandPose a, HandPose b, float k) => new HandPose
             {
                 wrist = Vector3.LerpUnclamped(a.wrist, b.wrist, k),
                 rotation = Quaternion.SlerpUnclamped(a.rotation, b.rotation, k),
                 curl = Mathf.LerpUnclamped(a.curl, b.curl, k),
+                slide = Mathf.LerpUnclamped(a.slide, b.slide, k),
+                deeper = Vector3.LerpUnclamped(a.deeper, b.deeper, k),
             };
         }
 
@@ -89,15 +94,15 @@ namespace HexFluid
         public float caneTilt = 4f;
 
         [Tooltip("Wrist of the hand resting on the table, on the cane's side. The other hand mirrors it.")]
-        public Vector3 restWrist = new Vector3(4.4f, 1.55f, -19f);
+        public Vector3 restWrist = new Vector3(4.4f, 1.75f, -19f);
 
         [Tooltip("The X the two hands mirror around (middle of the boss).")]
         public float restMiddle = -0.6f;
 
         [Tooltip("Resting hands: fingers turned towards the middle, and tipped down (degrees).")]
         public float restTurnIn = 10f;
-        public float restTipDown = 5f;
-        [Range(0f, 110f)] public float restCurl = 7f;
+        public float restTipDown = 2f;
+        [Range(0f, 110f)] public float restCurl = 4f;
 
         [Header("Laying the cane down")]
         [Tooltip("Wait after the level starts (the tiles are still dropping in).")]
@@ -108,6 +113,9 @@ namespace HexFluid
 
         [Tooltip("How high the cane is lifted on the way.")]
         public float placeArc = 4f;
+
+        [Tooltip("How high the other hand is lifted on its way: it has to come in over the edge of the table.")]
+        public float restArc = 3.2f;
 
         [Tooltip("Seconds he keeps his hand on it before letting go.")]
         [Min(0f)] public float placeHold = 0.2f;
@@ -142,6 +150,7 @@ namespace HexFluid
         protected override void OnBossEnd()
         {
             StopAllCoroutines();
+            ResetBlows();
             EndStrikes();
         }
 
@@ -151,6 +160,7 @@ namespace HexFluid
         {
             _posed = true;
             CaneOnTable = false;
+            ResetBlows();
             _cane = Hold();
             _other = Waist();
         }
@@ -164,16 +174,24 @@ namespace HexFluid
             {
                 float k = t / placeDuration;
                 float e = Mathf.SmoothStep(0f, 1f, k);
-                _cane = HandPose.Lerp(hold, Placing(), e);
+                _cane = HandPose.Lerp(hold, strikeWithCane ? Ready() : Placing(), e);
                 _cane.wrist.y += Mathf.Sin(e * Mathf.PI) * placeArc;
                 // the other hand follows a moment later
-                _other = HandPose.Lerp(waist, rest, Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.7f));
+                float o = Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.7f);
+                _other = HandPose.Lerp(waist, rest, o);
+                _other.wrist.y += Mathf.Sin(o * Mathf.PI) * restArc;
                 yield return null;
             }
             _cane = Placing();
             _other = rest;
-            CaneOnTable = true;                     // from here the cane stays where it is
             Sfx.Play(placeSound);
+            if (strikeWithCane)
+            {
+                _cane = Ready();                    // it lies there, but he doesn't let go of it
+                _caneReady = true;
+                yield break;
+            }
+            CaneOnTable = true;                     // from here the cane stays where it is
 
             for (float t = 0f; t < placeHold; t += Time.deltaTime) yield return null;
 
@@ -211,9 +229,11 @@ namespace HexFluid
         /// <summary>The hand on the cane as it lies on the table.</summary>
         private HandPose Placing()
         {
-            Quaternion world = Quaternion.Euler(0f, caneTurn, 0f) * Quaternion.Euler(0f, 0f, -caneTilt * caneArm.side);
+            Quaternion world = CaneTurnOnTable();
             return ToLocal(caneOnTable - world * grip, world, 48f);
         }
+
+        private Quaternion CaneTurnOnTable() => Quaternion.Euler(0f, caneTurn, 0f) * Quaternion.Euler(0f, 0f, -caneTilt * caneArm.side);
 
         /// <summary>A hand resting on the edge of the table.</summary>
         private HandPose Rest(Arm arm)
@@ -239,9 +259,10 @@ namespace HexFluid
             if (cane == null) return;
 
             HandPose h = CaneOnTable ? Placing() : _cane;
-            cane.localPosition = h.wrist + h.rotation * grip;
             // the knob is on the thumb's side of the hand
-            cane.localRotation = h.rotation * Quaternion.FromToRotation(Vector3.up, Vector3.left * caneArm.side);
+            Vector3 along = Vector3.left * caneArm.side;
+            cane.localPosition = h.wrist + h.rotation * (grip + h.deeper - along * h.slide);
+            cane.localRotation = h.rotation * Quaternion.FromToRotation(Vector3.up, along);
         }
 
         /// <summary>Bends one arm so its sleeve ends at the wrist. Stretches it only if the wrist is out of reach.</summary>

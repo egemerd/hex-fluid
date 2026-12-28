@@ -19,7 +19,7 @@ MonoBehaviour:
     amount: 1
   - resource: 1
     amount: 1
-  model: {fileID: 5229625015966504491, guid: b23f54f82919a6f4094d7f4515f9b0d4, type: 3}
+  model: {fileID: 6553041319818865256, guid: dc5243bfd29ce994694a15bcee781e06, type: 3}
   color: {r: 0.62, g: 0.55, b: 0.45, a: 1}
   modelRotation: {x: 0, y: 0, z: 0}
   modelOffset: {x: 0, y: 0, z: 0}

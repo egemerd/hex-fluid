@@ -103,6 +103,7 @@ namespace HexFluid
             public MeshRenderer outline, shade, beam, pool;
             public TextMeshPro number;
             public float rise;               // the light column, 0..1
+            public bool struck;              // the tile is lost, but his cane hasn't come down on it yet
             public readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         }
 
@@ -195,11 +196,36 @@ namespace HexFluid
         // The strike
         // =====================================================================
 
+        /// <summary>The tile is off the board at once; it is seen to break when his cane comes down on it.</summary>
         private void Smash(HexCoord c)
         {
             var board = Context.Board;
-            if (board == null || !board.BreakTile(c, out var tile)) return;
+            if (board == null) return;
+            Vector3 top = TopOf(board, c);
+            if (!board.BreakTile(c, out var tile)) return;
 
+            int spot = _spots.IndexOf(c);
+            Marker marker = spot >= 0 && spot < _markers.Count ? _markers[spot] : null;
+            if (marker != null) marker.struck = true;
+            StrikeAt(top, () =>
+            {
+                if (marker != null) marker.struck = false;
+                ShowHit(board, c, tile);
+            });
+        }
+
+        /// <summary>The middle of a tile's top, in the world.</summary>
+        private static Vector3 TopOf(HexBoard board, HexCoord c)
+        {
+            Vector3 p = c.ToWorld(board.Level.hexSize);
+            p.y = JesterBoss.TileTop(board, c);
+            return board.transform.TransformPoint(p);
+        }
+
+        /// <summary>The sound, the shake, and the tile breaking.</summary>
+        private void ShowHit(HexBoard board, HexCoord c, GameObject tile)
+        {
+            if (board == null || board.Level == null) return;
             SoundSO sound = strikeSound != null ? strikeSound : (Context.Harvester != null ? Context.Harvester.harvestSound : null);
             Sfx.PlayAt(sound, board.transform.TransformPoint(c.ToWorld(board.Level.hexSize)));
 
@@ -246,7 +272,11 @@ namespace HexFluid
         {
             yield return WaitUnscaled(startStrikeWaits.x);
             bool hit = IsStanding(target);
-            if (hit) Smash(target);
+            if (hit)
+            {
+                Smash(target);
+                while (_blowsLeft > 0) yield return null;       // his cane is still in the air
+            }
             DestroyMarkers();
             var water = Context.Water;
             if (hit)
@@ -362,8 +392,8 @@ namespace HexFluid
             {
                 var m = _markers[i];
                 bool target = i == TargetIndex;
-                Color c = !target ? waitingColor : HasResourceLeft(_spots[i]) ? dangerColor : targetColor;
-                float alpha = _fade * (target || IsStanding(_spots[i]) ? 1f : emptyAlpha);
+                Color c = m.struck ? dangerColor : !target ? waitingColor : HasResourceLeft(_spots[i]) ? dangerColor : targetColor;
+                float alpha = _fade * (target || m.struck || IsStanding(_spots[i]) ? 1f : emptyAlpha);
 
                 Tint(m, m.shade, Color.black, 0.6f * alpha);
                 Tint(m, m.outline, c, alpha);

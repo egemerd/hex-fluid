@@ -1277,17 +1277,31 @@ MonoBehaviour:
   caneOnTable: {x: 2.2, y: 1.1, z: -11.6}
   caneTurn: 4
   caneTilt: 4
-  restWrist: {x: 4.4, y: 1.55, z: -19}
+  restWrist: {x: 4.4, y: 1.75, z: -19}
   restMiddle: -0.6
   restTurnIn: 10
-  restTipDown: 5
-  restCurl: 7
+  restTipDown: 2
+  restCurl: 4
   placeDelay: 0.5
   placeDuration: 1.15
   placeArc: 4
   placeHold: 0.2
   returnDuration: 0.7
   placeSound: {fileID: 0}
+  strikeWithCane: 1
+  strikeLength: 9
+  strikeHandHeight: 2.4
+  fistGrip: {x: 0, y: -0.72, z: 2.6}
+  fistCurl: 96
+  knob: {x: 6, y: 0.6}
+  raiseAngle: 13
+  raiseHand: {x: 0.3, y: 0.6}
+  raiseDuration: 0.42
+  swingDuration: 0.13
+  hitHold: 0.18
+  settleDuration: 0.6
+  readySlide: -2.8
+  readyHeight: {x: 1.7, y: 1.25}
   countHarvests: 1
   countItemPlacements: 1
   countTileMoves: 1

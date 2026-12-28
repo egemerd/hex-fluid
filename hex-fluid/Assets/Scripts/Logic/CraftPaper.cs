@@ -116,6 +116,9 @@ namespace HexFluid
         /// <summary>A tutorial is talking about this item: it's out of the dark even if you can't pay for one yet.</summary>
         public bool Showcased { get; set; }
 
+        /// <summary>False while the item is still locked (its stand isn't on the table).</summary>
+        public bool OnTable => _onTable;
+
         private bool InputOff => InputBlocker.BlockedExceptBy(AllowedBy);
 
         /// <summary>One material of the model or the stand, and its own colour.</summary>
