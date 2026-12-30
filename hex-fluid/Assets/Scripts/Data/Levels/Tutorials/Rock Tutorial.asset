@@ -15,7 +15,7 @@ MonoBehaviour:
   isFirstTutorial: 1
   introduces: 02000000
   steps:
-  - text: This is Stone. It blocks the water unless you harvest it.
+  - text: This is Stone. It always blocks the water, even after you harvest it.
     focus: 1
     tiles:
     - q: 0
